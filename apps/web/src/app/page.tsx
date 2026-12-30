@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useReviewed, useSettings } from "@/components/hooks";
 import { MiniBoard } from "@/components/Board";
 import { Icon, Logo } from "@/components/icons";
+import Restore from "@/components/Restore";
 import Install from "@/components/Install";
 import SyncButton, { syncLabel, useSync } from "@/components/SyncButton";
 import { QueueStrip } from "@/components/Shell";
@@ -38,7 +39,7 @@ function Welcome() {
   return (
     <div className="mx-auto max-w-md">
       <div className="wood wood-top pb-8">
-        <Logo className="mt-6 h-14 w-14" />
+        <Logo className="mt-6 h-20 w-16" detailed />
         <h1 className="mt-5 text-[2.125rem]">Aprende de tus propias partidas</h1>
         <p className="mt-3 text-wood-soft">
           EloUp descarga tus partidas públicas de Chess.com, encuentra los errores que más repites y te entrena para dejar de cometerlos.
@@ -52,6 +53,11 @@ function Welcome() {
       </form>
       <p className="mb-6 mt-4 text-sm text-soft">Sin contraseña. Todo se guarda y se analiza en este dispositivo.</p>
       <Install />
+      <section className="mt-6">
+        <h2>¿Ya usabas EloUp?</h2>
+        <p className="mb-3 mt-1 text-sm text-soft">Recupera tus partidas, análisis y progreso desde la copia que guardaste.</p>
+        <Restore className="btn-plain w-full" />
+      </section>
     </div>
   );
 }

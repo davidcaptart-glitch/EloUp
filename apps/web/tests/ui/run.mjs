@@ -288,7 +288,48 @@ async function history() {
   pass("la evolución sale en todos los tamaños");
 }
 
-const results = await Promise.allSettled([screens(), history(), miniGame(), takeBack(), idea()]);
+/** Save a copy, install the app again from nothing and go on where I was. */
+async function reinstall() {
+  const page = await phone();
+  await page.goto(BASE);
+  await page.fill("#user", "tu_usuario");
+  await page.click("form button");
+  await page.waitForSelector("text=Últimas partidas");
+  await page.goto(`${BASE}/coach/`);
+  await page.waitForSelector("text=/6 de 6 partidas analizadas/", { timeout: 60_000 });
+  const facts = (p) => p.evaluate(() => new Promise((ok) => {
+    const open = indexedDB.open("eloup");
+    open.onsuccess = async () => {
+      const all = (t) => new Promise((r) => { const q = open.result.transaction(t).objectStore(t).getAll(); q.onsuccess = () => r(q.result); });
+      const out = {};
+      for (const t of ["games", "archives", "exercises", "attempts", "lines"]) out[t] = await all(t);
+      out.analyses = (await all("analyses")).map(({ id, ...a }) => a).sort((a, b) => a.gameId.localeCompare(b.gameId));
+      out.settings = (await all("settings")).filter((s) => ["username", "learned", "sound", "depth"].includes(s.key));
+      open.result.close();
+      ok(JSON.stringify(out));
+    };
+  }));
+  await page.goto(`${BASE}/ajustes/`);
+  await page.click("label:has-text('Sonido de las piezas')");
+  await page.waitForTimeout(300);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("text=Guardar copia")]);
+  await page.waitForSelector("text=/Copia creada: 6 partidas, 6 analizadas/");
+  for (const p of await page.evaluate(measure)) fail("copia", p);
+  const before = await facts(page);
+  const file = await download.path();
+
+  const fresh = await phone();
+  await fresh.goto(BASE);
+  await fresh.waitForSelector("text=¿Ya usabas EloUp?");
+  await fresh.setInputFiles("input[type=file]", file);
+  await fresh.waitForSelector("text=Últimas partidas");
+  if (await facts(fresh) !== before) fail("reinstalar", "los datos recuperados no son iguales");
+  await fresh.goto(`${BASE}/coach/`);
+  await fresh.waitForSelector("text=/6 de 6 partidas analizadas/");
+  pass("se guarda, se reinstala y se recupera todo igual");
+}
+
+const results = await Promise.allSettled([reinstall(), screens(), history(), miniGame(), takeBack(), idea()]);
 for (const r of results) if (r.status === "rejected") fail("recorrido", String(r.reason).slice(0, 500));
 await browser.close();
 server.kill();

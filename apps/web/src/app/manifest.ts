@@ -17,10 +17,11 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#422817",
     theme_color: "#422817",
     categories: ["games", "education"],
+    // Installed apps only take a new icon when its address changes: rename the files.
     icons: [
-      { src: `${BASE}/icons/icon-192.png`, sizes: "192x192", type: "image/png" },
-      { src: `${BASE}/icons/icon-512.png`, sizes: "512x512", type: "image/png" },
-      { src: `${BASE}/icons/maskable-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: `${BASE}/icons/logo-192.png`, sizes: "192x192", type: "image/png" },
+      { src: `${BASE}/icons/logo-512.png`, sizes: "512x512", type: "image/png" },
+      { src: `${BASE}/icons/logo-maskable-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
       { name: "Entrenar", url: `${BASE}/entrenar/?sesion=hoy` },

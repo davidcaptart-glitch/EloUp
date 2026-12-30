@@ -43,6 +43,12 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - `lib/rating.ts` calcula el Elo de Hoy a partir de las partidas guardadas.
 - `tests/ui` recorre la app compilada en un navegador.
 
+## Logo y reinstalación (0.7.1)
+
+- Original en `brand/logo.png`. El dibujo simple está en `apps/web/src/lib/logo.ts` (detallado y para tamaños pequeños). `node scripts/icons.mjs` genera todos los iconos y las versiones de `brand/`.
+- En Android, una app instalada solo cambia de icono si cambia la dirección del archivo: por eso se llaman `logo-*.png`. Otro cambio de logo necesita otros nombres. En iPhone hay que reinstalar.
+- La copia se escribe por partes y se puede restaurar desde la pantalla de inicio. La prueba `reinstall` guarda, instala de cero y compara todos los datos.
+
 ## Séptima entrega (0.7.0): todo el historial
 
 - `lib/queue.ts` analiza la biblioteca entera sin pedirlo: primero lo pedido a mano (`queued`), después lo demás (`new`) de la más reciente a la más antigua. Ajuste `analyzeAll` (antes `autoAnalyze`; quien tenía 0 sigue sin análisis automático).
@@ -52,7 +58,7 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - `lib/evolution.ts`: precisión, errores graves y Elo por semanas, meses, trimestres o años, y las partidas más antiguas frente a las últimas (de 20 a 100 por lado). Lee los resúmenes de las partidas, que ahora cuentan los errores por tipo. Sin cifras para épocas con menos de 3 partidas analizadas.
 - Base de datos versión 4: solo un índice nuevo.
 - Medido en un PC con 3000 partidas: unos 2 segundos por partida (profundidad 12, una a la vez) y todas las pantallas abren en menos de un segundo. Unos 23 KB por partida analizada. Sin medir en un móvil.
-- Límites: el diagnóstico y los conceptos del Coach usan las últimas 100 partidas; la evolución, todas. La copia de seguridad se crea entera en memoria: con miles de partidas puede ser pesada en un móvil.
+- Límites: el diagnóstico y los conceptos del Coach usan las últimas 100 partidas; la evolución, todas. Restaurar una copia lee el archivo entero en memoria: con miles de partidas puede ser pesado en un móvil.
 
 ## Actualización automática (0.6.1)
 

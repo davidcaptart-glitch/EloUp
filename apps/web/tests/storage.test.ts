@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createBackup, readBackup, restoreBackup } from "../src/lib/backup";
+import { backupFile, createBackup, readBackup, restoreBackup } from "../src/lib/backup";
 import { saveAnalysis } from "../src/lib/analyze";
 import { db } from "../src/lib/db";
 import { check, exercisesFrom, fromLichess, recordAttempt, schedule } from "../src/lib/exercises";
@@ -79,6 +79,9 @@ describe("analysis storage", () => {
     expect(await restoreBackup(copy)).toEqual({ games: 1, analyses: 1 });
     expect((await db.games.get(game.id))?.pgn).toBe(game.pgn);
     expect(() => readBackup("{}")).toThrow();
+    const { blob, ...counts } = await backupFile();
+    expect({ ...JSON.parse(await blob.text()), createdAt: 0 }).toEqual({ ...(await createBackup()), createdAt: 0 });
+    expect(counts).toEqual({ games: 1, analysed: 1 });
   });
 });
 

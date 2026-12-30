@@ -1,3 +1,5 @@
+import { MARK, TINY } from "@/lib/logo";
+
 const PATHS = {
   home: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z",
   games: "M4 5h16M4 12h16M4 19h10",
@@ -28,18 +30,13 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
   );
 }
 
-/** A pawn climbing: the same drawing as the app icon (scripts/icons.mjs). */
-export function Logo({ className = "h-8 w-8" }: { className?: string }) {
+/** `detailed` adds the eye and the mane, for 40 px and up. */
+export function Logo({ className = "h-8 w-8", detailed = false }: { className?: string; detailed?: boolean }) {
+  const mark = detailed ? MARK : TINY;
   return (
-    <svg viewBox="15 4 70 93" className={className} aria-hidden="true">
-      <g fill="currentColor">
-        <circle cx="50" cy="20" r="14" />
-        <path d="M50 38 70 56V68L50 50 30 68V56Z" />
-      </g>
-      <g className="fill-[#b68a61]">
-        <path d="M50 57 68 73Q70 78 75 81H25Q30 78 32 73Z" />
-        <rect x="19" y="85" width="62" height="10" rx="3" />
-      </g>
+    <svg viewBox={mark.box} className={className} aria-hidden="true">
+      <path fill="currentColor" fillRule="evenodd" d={mark.knight} />
+      <path className="fill-[#eab02c]" d={mark.arrow} />
     </svg>
   );
 }

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from "@/components/Board";
 import { useSettings } from "@/components/hooks";
+import Restore from "@/components/Restore";
 import Install from "@/components/Install";
 import SyncButton from "@/components/SyncButton";
 import { ErrorNote, Skeleton } from "@/components/ui";
 import { BASE } from "@/lib/base";
-import { createBackup, readBackup, restoreBackup } from "@/lib/backup";
+import { backupFile } from "@/lib/backup";
 import { restartQueue, runQueue } from "@/lib/queue";
 import { playSound } from "@/lib/sound";
 import { VERSION } from "@/lib/changelog";
@@ -112,39 +113,26 @@ function BackupSection() {
 
   async function save() {
     setError(null);
-    const file = new File([JSON.stringify(await createBackup())], `eloup-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
+    setNote("Preparando la copia…");
+    const { blob, games, analysed } = await backupFile();
+    const file = new File([blob], `eloup-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
     const url = URL.createObjectURL(file);
     const a = document.createElement("a");
     a.href = url;
     a.download = file.name;
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    setNote("Copia creada.");
-  }
-  async function load(file?: File) {
-    if (!file) return;
-    setError(null);
-    setNote("Restaurando…");
-    try {
-      const added = await restoreBackup(readBackup(await file.text()));
-      setNote(`Restaurada: ${added.games} partidas y ${added.analyses} análisis nuevos.`);
-    } catch (e) {
-      setNote(null);
-      setError(e instanceof Error ? e.message : String(e));
-    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    setNote(`Copia creada: ${games} partidas, ${analysed} analizadas, ${(file.size / 1_048_576).toFixed(1).replace(".", ",")} MB. Búscala en Descargas con el nombre ${file.name}.`);
   }
   return (
     <section className="space-y-3">
       <h2>Copia de seguridad</h2>
       <p className="max-w-prose text-sm text-soft">Tus análisis y tu progreso viven solo aquí. Guarda una copia para no perderlos o para llevarlos a otro dispositivo. Restaurar añade lo que falta y no borra nada. {usage}</p>
       <div className="flex flex-wrap gap-2">
-        <button className="btn-plain" onClick={() => void save().catch((e: Error) => setError(e.message))}>Guardar copia</button>
-        <label className="btn-plain cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-accent">
-          Restaurar copia
-          <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ""; }} />
-        </label>
+        <button className="btn-plain" onClick={() => void save().catch((e: Error) => { setNote(null); setError(e.message); })}>Guardar copia</button>
+        <Restore />
       </div>
-      <p className="text-sm" role="status">{note}</p>
+      <p className="break-words text-sm" role="status">{note}</p>
       {error && <ErrorNote>{error}</ErrorNote>}
     </section>
   );

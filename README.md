@@ -1,4 +1,4 @@
-<img src="landing/icon.svg" width="88" alt="">
+<img src="apps/web/public/icons/logo-192.png" width="96" alt="">
 
 # EloUp
 
@@ -30,7 +30,7 @@ EloUp descarga tus partidas públicas de Chess.com, las analiza con Stockfish en
 - **Cuenta vinculada:** con la app abierta, tus partidas nuevas de Chess.com entran y se analizan solas.
 - **Análisis libre:** carga cualquier FEN o PGN y analízalo.
 
-Los datos viven solo en el dispositivo. Guarda una copia desde Ajustes para no perderlos o llevarlos a otro.
+Los datos viven solo en el dispositivo. Guarda una copia desde Ajustes; al reinstalar o cambiar de móvil, restáurala desde la pantalla de inicio.
 
 ## Desarrollo
 

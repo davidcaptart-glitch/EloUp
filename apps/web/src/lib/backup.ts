@@ -33,6 +33,34 @@ export async function createBackup(): Promise<Backup> {
   }));
 }
 
+/** The same as a file, written in pieces: a whole library in one text could
+ *  be more than a phone can hold. */
+export async function backupFile(): Promise<{ blob: Blob; games: number; analysed: number }> {
+  const parts: Blob[] = [new Blob([`{"format":"${FORMAT}","version":${VERSION},"createdAt":${Date.now()}`])];
+  const names = ["games", "analyses", "archives", "exercises", "attempts", "lines", "settings"] as const;
+  return db.transaction("r", names.map((n) => db.table(n)), async () => {
+    for (const name of names) {
+      let rows: string[] = [];
+      let first = true;
+      const flush = () => {
+        if (rows.length) parts.push(new Blob([first ? "" : ",", rows.join(",")]));
+        if (rows.length) first = false;
+        rows = [];
+      };
+      parts.push(new Blob([`,"${name}":[`]));
+      await db.table(name).each((row) => {
+        rows.push(JSON.stringify(row));
+        if (rows.length === 100) flush();
+      });
+      flush();
+      parts.push(new Blob(["]"]));
+    }
+    const games = await db.games.count();
+    const analysed = await db.games.where({ status: "done" }).count();
+    return { blob: new Blob([...parts, "}"], { type: "application/json" }), games, analysed };
+  });
+}
+
 export function readBackup(text: string): Backup {
   let data: Partial<Backup>;
   try {

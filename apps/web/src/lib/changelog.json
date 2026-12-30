@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.7.1",
+    "date": "2026-12-31",
+    "title": "Nuevo logo",
+    "changes": [
+      { "what": "EloUp estrena logo", "why": "Un caballo que forma una E, con una flecha que sube. En los tamaños pequeños usa una versión más simple." },
+      { "what": "Recupera tu copia al empezar", "why": "Si reinstalas la app o cambias de móvil, la pantalla de inicio te deja restaurar tus datos." }
+    ]
+  },
+  {
     "version": "0.7.0",
     "date": "2026-12-30",
     "title": "Todo tu historial, sin tocar nada",
