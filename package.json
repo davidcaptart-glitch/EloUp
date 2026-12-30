@@ -1,11 +1,20 @@
 {
-  "name": "chess-coach",
+  "name": "eloup",
   "private": true,
   "version": "0.0.0",
   "scripts": {
-    "dev:web": "pnpm --filter @chess-coach/web dev",
-    "dev:api": "bash scripts/run-api.sh",
-    "build:web": "pnpm --filter @chess-coach/web build"
+    "dev": "corepack pnpm --filter @eloup/web dev",
+    "build": "corepack pnpm --filter @eloup/web build",
+    "start": "corepack pnpm --filter @eloup/web start",
+    "test": "corepack pnpm --filter @eloup/web test",
+    "typecheck": "corepack pnpm --filter @eloup/web typecheck",
+    "legacy:api": "bash scripts/run-api.sh"
   },
-  "packageManager": "pnpm@9.1.0"
+  "packageManager": "pnpm@9.1.0",
+  "pnpm": {
+    "overrides": {
+      "source-map-js": ">=1.2.2",
+      "baseline-browser-mapping": ">=2.11.0"
+    }
+  }
 }

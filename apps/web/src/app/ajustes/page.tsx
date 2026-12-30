@@ -1,0 +1,127 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { BOARD_THEMES } from "@/components/Board";
+import { useSettings } from "@/components/hooks";
+import Install from "@/components/Install";
+import SyncButton from "@/components/SyncButton";
+import { ErrorNote, Skeleton } from "@/components/ui";
+import { BASE } from "@/lib/base";
+import { createBackup, readBackup, restoreBackup } from "@/lib/backup";
+import { saveSettings, type Settings } from "@/lib/db";
+
+export default function SettingsPage() {
+  const s = useSettings();
+  if (!s) return <Skeleton className="h-96" />;
+  return (
+    <div className="max-w-2xl space-y-8">
+      <h1>Ajustes</h1>
+      <Install />
+      <Account key={s.username} s={s} />
+      <section className="space-y-4">
+        <h2>Análisis</h2>
+        <Choice label="Profundidad" hint="Más profundidad encuentra más, pero tarda más y gasta batería." value={s.depth} onChange={(depth) => saveSettings({ depth })} options={[[10, "Rápida"], [12, "Normal"], [14, "Alta"], [16, "Máxima"]]} />
+        <Choice label="Partidas a la vez" hint="Se aplica al empezar la próxima tanda." value={s.workers} onChange={(workers) => saveSettings({ workers })} options={[[1, "1"], [2, "2"], [4, "4"]]} />
+        <Choice label="Analizar al sincronizar" hint="Las partidas nuevas más recientes." value={s.autoAnalyze} onChange={(autoAnalyze) => saveSettings({ autoAnalyze })} options={[[0, "Ninguna"], [10, "10"], [30, "30"], [100, "100"]]} />
+      </section>
+      <section className="space-y-3">
+        <h2>Tablero</h2>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(BOARD_THEMES).map(([id, t]) => (
+            <button key={id} aria-pressed={s.boardTheme === id} onClick={() => void saveSettings({ boardTheme: id })} className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium ${s.boardTheme === id ? "bg-accent text-on-accent" : "bg-surface hover:bg-raised"}`}>
+              <span className="grid h-6 w-6 grid-cols-2 overflow-hidden rounded" aria-hidden="true">
+                {[t.light, t.dark, t.dark, t.light].map((c, i) => <span key={i} style={{ background: c }} />)}
+              </span>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </section>
+      <BackupSection />
+      <section className="space-y-2 text-sm text-soft">
+        <h2 className="text-ink">Acerca de</h2>
+        <p>EloUp no envía tus partidas a ningún servidor. Solo consulta Chess.com para descargarlas y Lichess para añadir problemas.</p>
+        <p>
+          Basado en <a className="underline" href="https://github.com/PrestonYadegar/chess-coach">chess-coach</a> (MIT). Motor: <a className="underline" href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> (<a className="underline" href={`${BASE}/engine/LICENSE.txt`}>GPLv3</a>). Aperturas y problemas: Lichess (CC0).
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function Account({ s }: { s: Settings }) {
+  const [name, setName] = useState(s.username);
+  return (
+    <section className="space-y-3">
+      <h2>Chess.com</h2>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void saveSettings({ username: name.trim().toLowerCase() }); }}>
+        <input className="field" aria-label="Usuario de Chess.com" value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        <button className="btn-plain" disabled={name.trim().toLowerCase() === s.username || !name.trim()}>Cambiar</button>
+      </form>
+      <p className="text-sm text-soft">Si cambias de usuario, las partidas del anterior se conservan y vuelven al recuperarlo.</p>
+      {s.username && <SyncButton username={s.username} full />}
+    </section>
+  );
+}
+
+function Choice({ label, hint, value, options, onChange }: { label: string; hint: string; value: number; options: [number, string][]; onChange: (v: number) => void }) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium">{label}</legend>
+      <p className="text-sm text-soft">{hint}</p>
+      <div className="mt-2 flex rounded-lg bg-raised p-1">
+        {options.map(([v, l]) => (
+          <button key={v} aria-pressed={v === value} onClick={() => onChange(v)} className={`min-h-10 flex-1 rounded-md px-2 text-sm font-medium ${v === value ? "bg-surface text-ink shadow-sm" : "text-soft hover:text-ink"}`}>{l}</button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function BackupSection() {
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [usage, setUsage] = useState<string | null>(null);
+  useEffect(() => {
+    void navigator.storage?.estimate?.().then((e) => setUsage(e.usage ? `${(e.usage / 1_048_576).toFixed(0)} MB usados en este dispositivo.` : null));
+  }, []);
+
+  async function save() {
+    setError(null);
+    const file = new File([JSON.stringify(await createBackup())], `eloup-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setNote("Copia creada.");
+  }
+  async function load(file?: File) {
+    if (!file) return;
+    setError(null);
+    setNote("Restaurando…");
+    try {
+      const added = await restoreBackup(readBackup(await file.text()));
+      setNote(`Restaurada: ${added.games} partidas y ${added.analyses} análisis nuevos.`);
+    } catch (e) {
+      setNote(null);
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+  return (
+    <section className="space-y-3">
+      <h2>Copia de seguridad</h2>
+      <p className="max-w-prose text-sm text-soft">Tus análisis y tu progreso viven solo aquí. Guarda una copia para no perderlos o para llevarlos a otro dispositivo. Restaurar añade lo que falta y no borra nada. {usage}</p>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-plain" onClick={() => void save().catch((e: Error) => setError(e.message))}>Guardar copia</button>
+        <label className="btn-plain cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-accent">
+          Restaurar copia
+          <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      </div>
+      <p className="text-sm" role="status">{note}</p>
+      {error && <ErrorNote>{error}</ErrorNote>}
+    </section>
+  );
+}

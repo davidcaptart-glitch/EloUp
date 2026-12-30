@@ -1,3 +1,89 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  color-scheme: light dark;
+  --ground: 238 241 247;
+  --surface: 255 255 255;
+  --raised: 226 231 241;
+  --line: 208 215 229;
+  --ink: 20 28 46;
+  --soft: 84 95 120;
+  --accent: 41 82 214;
+  --on-accent: 255 255 255;
+  --good: 18 122 84;
+  --inaccuracy: 150 104 0;
+  --mistake: 190 84 12;
+  --blunder: 196 38 52;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: 13 18 31;
+    --surface: 22 29 47;
+    --raised: 34 43 66;
+    --line: 48 59 87;
+    --ink: 232 237 248;
+    --soft: 154 166 194;
+    --accent: 134 164 255;
+    --on-accent: 13 18 31;
+    --good: 92 206 158;
+    --inaccuracy: 238 192 84;
+    --mistake: 247 148 82;
+    --blunder: 250 112 118;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 1rem;
+  }
+  body {
+    @apply bg-ground text-ink antialiased;
+    overscroll-behavior-y: none;
+  }
+  h1 {
+    @apply text-2xl font-bold tracking-tight;
+    font-stretch: 115%;
+    text-wrap: balance;
+  }
+  h2 {
+    @apply text-base font-semibold;
+    font-stretch: 108%;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-on-accent hover:bg-accent/90;
+  }
+  .btn-plain {
+    @apply btn bg-raised text-ink hover:bg-line;
+  }
+  .field {
+    /* 16px keeps iOS from zooming in on focus. */
+    @apply min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink placeholder:text-soft;
+  }
+  .panel {
+    @apply rounded-xl bg-surface;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}

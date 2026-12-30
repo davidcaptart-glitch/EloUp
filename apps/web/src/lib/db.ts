@@ -1,0 +1,59 @@
+import Dexie, { type EntityTable, type Table } from "dexie";
+import type { Analysis, Archive, Attempt, CachedEval, Exercise, Game, Setting } from "./types";
+
+// Schema changes go in a new `version(n)` block with an upgrade function; never
+// edit a published one. Dexie runs them in order and keeps existing data.
+export class EloUpDb extends Dexie {
+  games!: EntityTable<Game, "id">;
+  analyses!: EntityTable<Analysis, "id">;
+  archives!: Table<Archive, [string, string]>;
+  exercises!: EntityTable<Exercise, "id">;
+  attempts!: EntityTable<Attempt, "id">;
+  evals!: EntityTable<CachedEval, "key">;
+  settings!: EntityTable<Setting, "key">;
+
+  constructor(name = "eloup") {
+    super(name);
+    this.version(1).stores({
+      games: "id, player, status, [player+playedAt], [player+status]",
+      analyses: "++id, gameId, [gameId+current]",
+      archives: "[player+month], player",
+      exercises: "id, player, gameId, [player+due], [player+theme]",
+      attempts: "++id, exerciseId, [player+at]",
+      evals: "key",
+      settings: "key",
+    });
+  }
+}
+
+export const db = new EloUpDb();
+
+export interface Settings {
+  username: string;
+  depth: number;
+  workers: number;
+  /** How many of the latest games to queue after a sync. 0 disables it. */
+  autoAnalyze: number;
+  boardTheme: string;
+  paused: boolean;
+  lastSync: number;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  username: "",
+  depth: 12,
+  workers: 1,
+  autoAnalyze: 10,
+  boardTheme: "eloup",
+  paused: false,
+  lastSync: 0,
+};
+
+export async function getSettings(): Promise<Settings> {
+  const rows = await db.settings.toArray();
+  return { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+}
+
+export async function saveSettings(patch: Partial<Settings>): Promise<void> {
+  await db.settings.bulkPut(Object.entries(patch).map(([key, value]) => ({ key, value })));
+}
