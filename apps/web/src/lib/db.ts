@@ -1,5 +1,14 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
+import type { Hit } from "./detect";
 import type { Analysis, Archive, Attempt, CachedEval, Exercise, Game, Line, Setting } from "./types";
+
+/** Concepts found in one analysis. A copy: it can always be worked out again. */
+export interface StoredConcepts {
+  analysisId: number;
+  gameId: string;
+  version: number;
+  hits: Hit[];
+}
 
 // Schema changes go in a new `version(n)` block with an upgrade function; never
 // edit a published one. Dexie runs them in order and keeps existing data.
@@ -11,6 +20,7 @@ export class EloUpDb extends Dexie {
   attempts!: EntityTable<Attempt, "id">;
   evals!: EntityTable<CachedEval, "key">;
   lines!: EntityTable<Line, "id">;
+  concepts!: EntityTable<StoredConcepts, "analysisId">;
   settings!: EntityTable<Setting, "key">;
 
   constructor(name = "eloup") {
@@ -25,6 +35,7 @@ export class EloUpDb extends Dexie {
       settings: "key",
     });
     this.version(2).stores({ lines: "id, player, gameId, [player+updatedAt]" });
+    this.version(3).stores({ concepts: "analysisId, gameId" });
   }
 }
 

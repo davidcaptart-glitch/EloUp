@@ -8,22 +8,22 @@ import type { Color, Phase, Score, Theme } from "./types";
 // proven, the error gets a general label instead of a guess.
 
 /** Pawns that must be won for a tactic to count. */
-const MIN_GAIN = 2;
+export const MIN_GAIN = 2;
 
-const RAYS: Partial<Record<PieceSymbol, [number, number][]>> = {
+export const RAYS: Partial<Record<PieceSymbol, [number, number][]>> = {
   b: [[1, 1], [1, -1], [-1, 1], [-1, -1]],
   r: [[1, 0], [-1, 0], [0, 1], [0, -1]],
 };
 RAYS.q = [...RAYS.b!, ...RAYS.r!];
 
-function step(square: string, dx: number, dy: number): Square | null {
+export function step(square: string, dx: number, dy: number): Square | null {
   const file = square.charCodeAt(0) + dx;
   const rank = Number(square[1]) + dy;
   if (file < 97 || file > 104 || rank < 1 || rank > 8) return null;
   return `${String.fromCharCode(file)}${rank}` as Square;
 }
 
-function piecesAlong(chess: Chess, from: Square, [dx, dy]: [number, number]) {
+export function piecesAlong(chess: Chess, from: Square, [dx, dy]: [number, number]) {
   const found: { square: Square; type: PieceSymbol; color: Color }[] = [];
   for (let s = step(from, dx, dy); s; s = step(s, dx, dy)) {
     const p = chess.get(s);
@@ -53,7 +53,7 @@ export function lineGain(fen: string, line: string[], color: Color, max = 8): nu
 }
 
 /** Rival pieces worth attacking from `by`: more valuable, undefended, or the king. */
-function targetsOf(chess: Chess, by: Square, attacker: Color): Square[] {
+export function targetsOf(chess: Chess, by: Square, attacker: Color): Square[] {
   const mine = chess.get(by);
   if (!mine) return [];
   const rival = other(attacker);

@@ -97,6 +97,29 @@ async function screens() {
     if (shots) await page.screenshot({ path: join(shots, `${name}-oscuro.png`) });
     await page.emulateMedia({ colorScheme: "light" });
   }
+  // Concepts: both players in the review, and the count in the coach.
+  await page.goto(`${BASE}/partidas/`);
+  const first = (await page.locator("main a[href*='demo-0']").first().getAttribute("href")).replace(/^.*partida/, "/partida").split("&")[0];
+  await page.goto(`${BASE}${first}&jugada=13`);
+  await page.waitForSelector("h3:has-text('Mate de la coz')");
+  await page.waitForSelector("h2:has-text('Conceptos de la partida')");
+  await page.click("button.tab:has-text('rival_1')");
+  await page.waitForSelector("li:has-text('Mate de la coz') >> text=Aprovechado");
+  for (const p of await page.evaluate(measure)) fail("conceptos", p);
+  if (shots) await page.screenshot({ path: join(shots, "conceptos.png"), fullPage: true });
+  await page.goto(`${BASE}${first}&jugada=12`);
+  await page.waitForSelector("h3:has-text('Permite: mate de la coz')");
+  await page.waitForSelector("text=Tu rival lo aprovechó.");
+  if (shots) await page.screenshot({ path: join(shots, "permite.png") });
+  await page.click("text=Verlo en el tablero");
+  await page.waitForSelector("button:text-is('Volver')");
+  await page.goto(`${BASE}/coach/`);
+  await page.waitForSelector("text=Solo cuento lo que se puede demostrar");
+  await page.locator("summary:has-text('se te escap'), summary:has-text('para el rival')").first().click();
+  for (const p of await page.evaluate(measure)) fail("conceptos en el coach", p);
+  await page.locator("h2:has-text('Conceptos en tus partidas')").scrollIntoViewIfNeeded();
+  if (shots) await page.screenshot({ path: join(shots, "coach-conceptos.png"), fullPage: true });
+  pass("los conceptos de los dos jugadores salen en la partida y en el coach");
   if (shots) {
     await page.goto(`${BASE}/partidas/`);
     await page.locator("main a[href*='/partida/?id=']").nth(5).click();

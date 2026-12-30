@@ -15,6 +15,7 @@ import { linesOfGame, resumeHref, saveLine, type NewLine } from "@/lib/lines";
 import { enqueue } from "@/lib/queue";
 import { scoreLabel, winChance } from "@/lib/score";
 import type { Analysis, Game, Line } from "@/lib/types";
+import { GameConcepts, MoveConcepts, useTurns } from "./Concepts";
 import Board, { EvalBar, type BoardArrow } from "./Board";
 import EnginePanel from "./EnginePanel";
 import EvalGraph from "./EvalGraph";
@@ -122,6 +123,11 @@ function Loaded({ game, analysis, main, lines, initialPly, variant }: { game: Ga
   const [book, setBook] = useState<OpeningBook | null>(null);
   useEffect(() => void loadBook().then(setBook, () => {}), []);
   const grades = useMemo(() => (moves ? gradeMoves(moves, book) : null), [moves, book]);
+  const turns = useTurns(moves);
+  const turn = current && turns ? turns[ex.ply] : undefined;
+  const concepts = turn && (
+    <MoveConcepts key={`c${ex.ply}`} turn={turn} ply={ex.ply} main={main} me={game.myColor} onShow={(from, line) => { ex.load(from, line); toTop(); }} />
+  );
   const quality = current && grades ? grades[ex.ply] : undefined;
   const review = useMemo(() => (moves && game.myColor ? commentGame({ game, moves }) : null), [game, moves]);
 
@@ -163,7 +169,8 @@ function Loaded({ game, analysis, main, lines, initialPly, variant }: { game: Ga
           {moves ? (
             <>
               {current && !bad && quality && <GoodNote key={ex.ply} san={current.san} ply={ex.ply} quality={quality} />}
-              {bad && <MoveNote key={ex.ply} quality={quality} move={current} fen={main[ex.ply].before} mine={(ex.ply % 2 === 0) === (game.myColor === "w")} tryHref={`/jugar/?id=${encodeURIComponent(game.id)}&jugada=${ex.ply}`} />}
+              {bad && <MoveNote key={ex.ply} quality={quality} move={current} fen={main[ex.ply].before} mine={(ex.ply % 2 === 0) === (game.myColor === "w")} tryHref={`/jugar/?id=${encodeURIComponent(game.id)}&jugada=${ex.ply}`} named={!!(turn?.missed || turn?.allowed)}>{concepts}</MoveNote>}
+              {!bad && concepts}
             </>
           ) : (
             <Pending game={game} />
@@ -196,6 +203,7 @@ function Loaded({ game, analysis, main, lines, initialPly, variant }: { game: Ga
                   </ul>
                 </section>
               )}
+              {turns && moves && game.myColor && <GameConcepts turns={turns} moves={moves} me={game.myColor} rival={opponentOf(game)} onSeek={show} />}
               {grades && game.myColor && <QualityTable grades={grades} me={game.myColor} ply={ex.ply} onSeek={show} />}
               {analysis && (
                 <p className="text-xs text-soft">
@@ -249,7 +257,7 @@ function GoodNote({ san, ply, quality }: { san: string; ply: number; quality: Qu
   );
 }
 
-function MoveNote({ quality, move, fen, mine, tryHref }: { quality?: Quality; move: Analysis["moves"][number]; fen: string; mine: boolean; tryHref: string }) {
+function MoveNote({ quality, move, fen, mine, tryHref, named, children }: { quality?: Quality; move: Analysis["moves"][number]; fen: string; mine: boolean; tryHref: string; named: boolean; children?: React.ReactNode }) {
   const s = SEVERITY[move.severity];
   const color = move.ply % 2 === 0 ? "w" : "b";
   return (
@@ -258,11 +266,13 @@ function MoveNote({ quality, move, fen, mine, tryHref }: { quality?: Quality; mo
         {quality && <QualityMark quality={quality} className="h-7 w-7 text-xs" />}
         {moveNumber(move.ply)} {figurine(move.san)} · {quality ? QUALITY[quality].label : s.label}
       </h2>
-      {explainMove(move, fen).map((t) => <p key={t} className="mt-1 text-sm">{t}</p>)}
+      {/* With a concept below, only the best move is left to say. */}
+      {explainMove(named ? { ...move, theme: undefined } : move, fen).map((t) => <p key={t} className="mt-1 text-sm">{t}</p>)}
       <p className="num mt-1 text-sm text-soft">
         {mine ? "Tus" : "Sus"} opciones: {Math.round(winChance(move.before, color))} % → {Math.round(winChance(move.after, color))} %. Evaluación {scoreLabel(move.after)}.
       </p>
-      {mine && move.theme && <p className="mt-2 text-sm"><span className="font-semibold">Recuerda: </span>{LESSONS[move.theme.id].trick} <Link className="inline-flex min-h-11 items-center font-semibold text-accent" href={`/academia/?leccion=${LESSON_FOR[move.theme.id]}`}>Ver la lección</Link></p>}
+      {mine && move.theme && !named && <p className="mt-2 text-sm"><span className="font-semibold">Recuerda: </span>{LESSONS[move.theme.id].trick} <Link className="inline-flex min-h-11 items-center font-semibold text-accent" href={`/academia/?leccion=${LESSON_FOR[move.theme.id]}`}>Ver la lección</Link></p>}
+      {children && <div className="mt-3">{children}</div>}
       {mine && <Link className="btn-primary mt-3 w-full" href={tryHref}>Corregirla y seguir la partida</Link>}
     </section>
   );

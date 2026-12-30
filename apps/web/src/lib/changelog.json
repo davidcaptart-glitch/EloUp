@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-30",
+    "title": "Los conceptos de tus partidas",
+    "changes": [
+      { "what": "Cada jugada dice qué concepto hay, tuyo o de tu rival", "why": "Ataques dobles, clavadas, enfiladas, descubiertas, jaques dobles, desviaciones, mates con nombre y estructura de peones." },
+      { "what": "Qué se escapó y si el otro lo aprovechó", "why": "Ves la oportunidad, la línea que la demuestra y puedes recorrerla en el tablero." },
+      { "what": "Resumen de conceptos por partida", "why": "Compara lo que encontraste tú con lo que encontró tu rival." },
+      { "what": "Conceptos en el Coach", "why": "Cuántas veces usas cada idea, cuántas se te escapa y cuántas la tiene el rival, con enlace a su lección." }
+    ]
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-30",
     "title": "La Academia completa",

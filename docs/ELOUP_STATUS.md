@@ -43,6 +43,16 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - `lib/rating.ts` calcula el Elo de Hoy a partir de las partidas guardadas.
 - `tests/ui` recorre la app compilada en un navegador.
 
+## Sexta entrega (0.6.0): conceptos de los dos jugadores
+
+- `lib/detect.ts` lee las líneas ya guardadas, sin volver a usar el motor. Solo pone nombre si la línea gana por esa idea o si es un hecho del tablero.
+- `readGame` da, por jugada: qué hace, qué se escapó, qué permite y si el otro lo aprovechó. `components/Concepts.tsx` lo enseña en la revisión.
+- Base de datos versión 3: tabla `concepts`, una copia que se puede recalcular (`DETECTOR_VERSION`). No entra en la copia de seguridad. No toca los datos anteriores.
+- `tests/detect.test.ts`: 42 posiciones con la lista exacta de conceptos esperados, repetidas con los colores invertidos.
+- Medido con 114 partidas reales de aficionado (9154 jugadas, profundidad 12): 116 de 772 errores graves reciben nombre. El resto no se etiqueta. Se leyó una muestra de cada concepto; tras quitar cambios a medias, peones doblados pasajeros y desviaciones por un peón, no quedaron etiquetas falsas en la muestra. No es una tasa medida sobre el total.
+- Tiempo: unos 50 a 80 ms por partida en un PC. Sin medir en un móvil. El Coach lee las partidas de una en una y guarda el resultado.
+- Límites: los errores del rival no se confirman con la búsqueda más profunda. No se reconocen atracción, sobrecarga, interferencia, pieza atrapada ni conceptos de estrategia.
+
 ## Quinta entrega (0.5.0): Academia
 
 - `lib/concepts.ts` contiene 50 lecciones nuevas y `AREAS` las doce áreas. `areaOf` coloca también las 67 anteriores, sin duplicarlas.
@@ -50,7 +60,7 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - `LESSON_FOR` une cada tipo de error del coach con su lección.
 - `tests/concepts.test.ts` comprueba con el motor las demostraciones, los errores mostrados a propósito y todas las respuestas. Las partidas históricas solo se comprueban como legales.
 - No cambia la base de datos: el progreso sigue en `learned`.
-- Falta: [reconocer conceptos de los dos jugadores](ELOUP_ACADEMIA_Y_CONCEPTOS.md), repaso espaciado de lecciones y más contenido por área.
+- Falta: repaso espaciado de lecciones y más contenido por área.
 
 ## Problemas de la auditoría resueltos
 

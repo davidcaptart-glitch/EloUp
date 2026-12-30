@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useReviewed, useSettings } from "@/components/hooks";
+import { useConcepts, useReviewed, useSettings } from "@/components/hooks";
 import { Empty, formatDate, Skeleton, TIME_CLASS } from "@/components/ui";
 import { buildReport, MIN_GAMES, type Report, type Weakness } from "@/lib/coach";
 import { spanish } from "@/lib/openings";
 import { LESSON_FOR } from "@/lib/academy";
+import { CONCEPT, type Tally } from "@/lib/detect";
 import { LESSONS } from "@/lib/lessons";
 
 const PHASE = { opening: "Apertura", middlegame: "Medio juego", endgame: "Final" };
@@ -15,6 +16,7 @@ export default function Coach() {
   const settings = useSettings();
   const [timeClass, setTimeClass] = useState("");
   const data = useReviewed(settings?.username, timeClass);
+  const concepts = useConcepts(data?.reviewed);
   const report = useMemo(() => (data ? buildReport(data.reviewed, data.attempts) : null), [data]);
 
   useEffect(() => {
@@ -44,6 +46,7 @@ export default function Coach() {
         <>
           {report.provisional && <p className="rounded bg-raised px-4 py-3 text-sm">Diagnóstico provisional: con {MIN_GAMES} partidas analizadas será más fiable.</p>}
           <Weaknesses rows={report.weaknesses} />
+          {concepts && <Concepts rows={concepts.rows} left={concepts.left} />}
           <Habits report={report} />
           <Progress report={report} />
           <Tables report={report} />
@@ -109,6 +112,44 @@ function WeaknessCard({ w, open }: { w: Weakness; open?: boolean }) {
         </div>
       </div>
     </details>
+  );
+}
+
+const FIRST_ROWS = 5;
+
+/** What I use, what I miss and what I give away, by concept. */
+function Concepts({ rows, left }: { rows: Tally[]; left: number }) {
+  const [all, setAll] = useState(false);
+  if (!rows.length && !left) return null;
+  return (
+    <section>
+      <h2>Conceptos en tus partidas</h2>
+      <p className="max-w-prose text-sm text-soft">{left ? `Leyendo tus partidas: ${left === 1 ? "queda una" : `quedan ${left}`}.` : "Solo cuento lo que se puede demostrar en el tablero."}</p>
+      {rows.length > 0 && (
+        <div className="panel mt-3 divide-y divide-line">
+          {rows.slice(0, all ? undefined : FIRST_ROWS).map((r) => (
+            <details key={r.id} className="group">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{CONCEPT[r.id].name}</span>
+                  <span className="num block text-sm text-soft">{[[r.used, "a tu favor"], [r.missed, r.missed === 1 ? "que se te escapó" : "que se te escaparon"], [r.allowed, "para el rival"]].filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(", ")}</span>
+                </span>
+                <span className="text-sm text-accent group-open:hidden">Ver</span>
+              </summary>
+              <div className="px-4 pb-4 text-sm">
+                {r.examples.slice(0, 3).map((e) => (
+                  <Link key={`${e.gameId}${e.ply}${e.what}`} href={`/partida/?id=${encodeURIComponent(e.gameId)}&jugada=${e.ply}`} className="flex min-h-11 items-center">
+                    Jugada {Math.floor(e.ply / 2) + 1}: {e.what === "missed" ? "se te escapó" : "la tuvo el rival"}
+                  </Link>
+                ))}
+                <Link href={`/academia/?leccion=${CONCEPT[r.id].lesson}`} className="btn-plain mt-2">Ver la lección</Link>
+              </div>
+            </details>
+          ))}
+          {rows.length > FIRST_ROWS && !all && <button className="min-h-11 w-full px-4 text-left text-sm font-semibold text-accent" onClick={() => setAll(true)}>Ver los {rows.length} conceptos</button>}
+        </div>
+      )}
+    </section>
   );
 }
 
