@@ -249,7 +249,7 @@ const PATTERNS = [
     defend: "Mueve un peón del enroque cuando tengas un momento tranquilo.",
     ask: [
       find("r2r2k1/5ppp/8/8/8/8/3Q1PPP/3R2K1 w - - 0 1", "Mate en dos.", "Qxd8+", "Dos atacantes contra un defensor en d8."),
-      find("3r2k1/pp3ppp/8/8/8/8/PPR2PPP/6K1 w - - 0 1", "Ahora el pasillo débil es el tuyo. Protégete.", "h3 g3 Kf1", "El negro amenazaba mate en d1. Una casilla de escape basta."),
+      find("3r2k1/pp3ppp/8/8/8/8/PPR2PPP/6K1 w - - 0 1", "Ahora el pasillo débil es el tuyo. Protégete.", "h3 g3", "El negro amenazaba mate en d1. Una casilla de escape basta."),
     ],
   }),
   lesson("patrones", "damiano", "Mate de Damiano", {
@@ -544,7 +544,7 @@ const PROPHYLAXIS = [
     demo: ["h3 | Si le tocara al negro, daría mate en d1. Una casilla de escape lo resuelve para el resto de la partida.", "Rd1+ | El jaque ya no hace daño.", "Kh2 | El rey está cómodo."],
     mistake: "Hacer jugadas de seguridad sin motivo. Prevenir es responder a un plan concreto.",
     ask: [
-      find("3r2k1/pp3ppp/8/8/8/8/PPR2PPP/6K1 w - - 0 1", "¿Qué quiere el negro? Quítaselo.", "h3 g3 Kf1", "La amenaza era mate en la primera fila."),
+      find("3r2k1/pp3ppp/8/8/8/8/PPR2PPP/6K1 w - - 0 1", "¿Qué quiere el negro? Quítaselo.", "h3 g3", "La amenaza era mate en la primera fila."),
       pick("¿Cuál es la pregunta de la profilaxis?", ["¿Qué haría el rival si le tocara?", "¿Qué pieza vale más?", "¿Cuánto tiempo me queda?"], "Si conoces su plan, puedes pararlo o adelantarte."),
     ],
   }),

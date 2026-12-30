@@ -19,7 +19,12 @@ export function nodePort(): UciPort {
     lines.forEach((l) => onLine(l));
   });
   return {
-    send: (c) => child.stdin.write(`${c}\n`),
+    send: (c) => {
+      // Forget earlier positions: the same search must always give the same answer,
+      // whatever ran before it and however the work is shared out.
+      if (c.startsWith("position")) child.stdin.write("ucinewgame\n");
+      child.stdin.write(`${c}\n`);
+    },
     onLine: (l) => (onLine = l),
     onError: (l) => child.on("exit", () => l(new Error("exit"))),
     close: () => child.kill(),
