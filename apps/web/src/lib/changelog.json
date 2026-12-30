@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.1",
+    "date": "2026-12-30",
+    "title": "EloUp se actualiza sola",
+    "changes": [
+      { "what": "Las versiones nuevas se ponen sin tocar nada", "why": "Se descargan por detrás y entran al abrir la app, al volver a ella o al cambiar de pantalla." },
+      { "what": "Nunca en mitad de algo", "why": "Durante una partida, un ejercicio o una lección, espera a que termines." }
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-30",
     "title": "Los conceptos de tus partidas",

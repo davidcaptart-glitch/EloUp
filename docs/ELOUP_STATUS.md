@@ -43,6 +43,12 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - `lib/rating.ts` calcula el Elo de Hoy a partir de las partidas guardadas.
 - `tests/ui` recorre la app compilada en un navegador.
 
+## Actualización automática (0.6.1)
+
+- `lib/update.ts`: busca versiones al abrir y al volver a la app (como mucho cada 5 minutos). La nueva se descarga entera por detrás y entra sola en Hoy, Partidas, Academia, Coach o Novedades, si no hay texto a medias. En partidas, ejercicios, lecciones y Ajustes espera.
+- Chrome puede ignorar para siempre `skipWaiting` si llega mientras la versión anterior sirve archivos. Por eso se espera a que la pantalla cargue y se repite.
+- `pnpm test:update` publica cuatro versiones seguidas en local y comprueba cada caso.
+
 ## Sexta entrega (0.6.0): conceptos de los dos jugadores
 
 - `lib/detect.ts` lee las líneas ya guardadas, sin volver a usar el motor. Solo pone nombre si la línea gana por esa idea o si es un hecho del tablero.

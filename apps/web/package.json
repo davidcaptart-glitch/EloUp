@@ -1,6 +1,6 @@
 {
   "name": "@eloup/web",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "scripts": {
     "assets": "node scripts/assets.mjs",
@@ -12,7 +12,8 @@
     "start": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:ui": "node tests/ui/run.mjs"
+    "test:ui": "node tests/ui/run.mjs",
+    "test:update": "node tests/ui/update.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",

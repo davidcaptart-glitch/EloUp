@@ -4,10 +4,10 @@ import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BASE } from "@/lib/base";
 import { db } from "@/lib/db";
 import { pause, resume, runQueue } from "@/lib/queue";
 import { watchAccount } from "@/lib/syncStore";
+import { applyUpdate, watchUpdates } from "@/lib/update";
 import { useQueue, useSettings } from "./hooks";
 import { Icon, Logo, type IconName } from "./icons";
 
@@ -26,8 +26,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Pick up the queue left by a closed app.
     void runQueue();
-    return watchAccount();
+    const stop = [watchAccount(), watchUpdates()];
+    return () => stop.forEach((s) => s());
   }, []);
+  useEffect(() => applyUpdate(), [path]);
 
   const active = (href: string) =>
     href === "/" ? path === "/" : path.startsWith(href.slice(0, -1)) || (href === "/partidas/" && path.startsWith("/partida"));
@@ -61,7 +63,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </nav>
       <div className="mx-auto max-w-6xl px-4 pb-28 pt-[--top] md:px-8 md:pb-10 md:pt-8 wide:mx-0 wide:max-w-none wide:pb-4 wide:pt-0">
         <main>{children}</main>
-        <UpdateNotice />
       </div>
     </div>
   );
@@ -106,43 +107,6 @@ export function QueueStrip() {
         aria-label={settings.paused ? "Reanudar análisis" : "Pausar análisis"}
       >
         <Icon name={settings.paused ? "play" : "pause"} />
-      </button>
-    </div>
-  );
-}
-
-/** Registers the service worker and offers new versions without forcing a reload. */
-function UpdateNotice() {
-  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
-  useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    let reloading = false;
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController && !reloading) {
-        reloading = true;
-        location.reload();
-      }
-    });
-    navigator.serviceWorker
-      .register(`${BASE}/sw.js`, { updateViaCache: "none" })
-      .then((reg) => {
-        if (reg.waiting) setWaiting(reg.waiting);
-        reg.addEventListener("updatefound", () => {
-          const sw = reg.installing;
-          sw?.addEventListener("statechange", () => {
-            if (sw.state === "installed" && navigator.serviceWorker.controller) setWaiting(sw);
-          });
-        });
-      })
-      .catch((e) => console.error("Service worker:", e));
-  }, []);
-  if (!waiting) return null;
-  return (
-    <div className="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-3 rounded bg-primary py-1 pl-4 pr-1 text-on-primary shadow-lg md:left-auto md:bottom-4 md:w-96 wide:bottom-3 wide:left-auto wide:w-96" role="status">
-      <p className="text-sm">Hay una versión nueva de EloUp.</p>
-      <button className="btn underline" onClick={() => waiting.postMessage("skipWaiting")}>
-        Actualizar
       </button>
     </div>
   );
