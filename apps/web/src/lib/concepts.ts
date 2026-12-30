@@ -261,7 +261,7 @@ const PATTERNS = [
     defend: "No dejes que un peón rival se instale en g6 con la columna h abierta.",
     ask: [
       find("5rk1/6p1/6P1/8/8/8/1Q6/K6R w - - 0 1", "Mate en tres.", "Rh8+", "Todas las jugadas son jaque: el negro nunca respira."),
-      find("7k/5rp1/6P1/8/8/8/1Q6/K7 w - - 0 1", "Llega a h7 con jaque.", "Qh2+ Qb8+", "Los jaques marcan el camino."),
+      find("5r1k/6p1/6P1/8/8/8/1Q6/K7 w - - 0 1", "La torre ya se ha entregado. Llega a h7 con jaque.", "Qh2+", "El rey solo puede ir a g8, y la dama da mate en h7."),
     ],
   }),
   lesson("patrones", "lolli", "Mate con dama y peón en g7", {
