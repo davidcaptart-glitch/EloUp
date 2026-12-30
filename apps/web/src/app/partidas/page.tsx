@@ -2,7 +2,10 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useDeferredValue, useMemo, useState } from "react";
+import { LineRow } from "@/components/Lines";
+import { linesOf } from "@/lib/lines";
 import { useSettings } from "@/components/hooks";
 import { Empty, ErrorNote, GameRow, Skeleton, TIME_CLASS } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -15,7 +18,43 @@ import { EMPTY_FILTERS, matches, type Filters } from "@/lib/filters";
 const PAGE = 50;
 const BATCH = 20;
 
-export default function Games() {
+const VIEWS = { "": "Jugadas", guardadas: "Guardadas" };
+
+export default function Page() {
+  return <Suspense fallback={<Skeleton className="h-96" />}><Views /></Suspense>;
+}
+
+function Views() {
+  const saved = useSearchParams().get("ver") === "guardadas";
+  return (
+    <div className="space-y-4">
+      <nav aria-label="Tipo de partidas" className="flex rounded-lg bg-raised p-1">
+        {Object.entries(VIEWS).map(([key, label]) => (
+          <Link key={key} href={key ? `/partidas/?ver=${key}` : "/partidas/"} replace scroll={false} aria-current={saved === !!key ? "page" : undefined} className={`grid min-h-11 flex-1 place-items-center rounded-md px-2 text-sm font-medium ${saved === !!key ? "bg-surface text-ink shadow-sm" : "text-soft hover:text-ink"}`}>{label}</Link>
+        ))}
+      </nav>
+      {saved ? <SavedLines /> : <Games />}
+    </div>
+  );
+}
+
+function SavedLines() {
+  const player = useSettings()?.username;
+  const lines = useLiveQuery(async () => (player === undefined ? undefined : linesOf(player)), [player]);
+  if (!lines) return <Skeleton className="h-96" />;
+  return (
+    <div className="space-y-4">
+      <h1>Guardadas</h1>
+      {lines.length ? (
+        <ul className="panel divide-y divide-line overflow-hidden">{lines.map((l) => <LineRow key={l.id} line={l} titled />)}</ul>
+      ) : (
+        <Empty title="Todavía no has guardado ninguna">Aquí aparecen las partidas que juegas contra el motor y las variantes que guardas al repasar.</Empty>
+      )}
+    </div>
+  );
+}
+
+function Games() {
   const settings = useSettings();
   const player = settings?.username;
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);

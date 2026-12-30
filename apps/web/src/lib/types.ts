@@ -132,6 +132,30 @@ export interface Exercise {
   createdAt: number;
 }
 
+/** My own continuation: a game played on against the engine, or a variation. */
+export interface Line {
+  id: string;
+  player: string;
+  /** Game it comes from and index of the game move that its first move replaces. */
+  gameId: string | null;
+  ply: number;
+  title: string;
+  kind: "play" | "analysis";
+  fen: string;
+  /** My side. */
+  color: Color;
+  moves: string[];
+  ending: { result: Outcome; reason: string } | null;
+  /** Moves corrected on the way. */
+  fixed: number;
+  rivalElo?: number;
+  rivalName?: string;
+  strict?: boolean;
+  goal?: { kind: "win" } | { kind: "hold"; moves: number };
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface Attempt {
   id?: number;
   exerciseId: string;

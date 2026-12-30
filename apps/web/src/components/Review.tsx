@@ -2,6 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { commentGame, explainMove, opponentOf } from "@/lib/coach";
 import { figurine, moveNumber, movesOf } from "@/lib/chess";
@@ -9,13 +10,15 @@ import { db } from "@/lib/db";
 import { gradeMoves, QUALITY, type Quality } from "@/lib/quality";
 import { loadBook, type OpeningBook } from "@/lib/openings";
 import { LESSONS } from "@/lib/lessons";
+import { linesOfGame, resumeHref, saveLine, type NewLine } from "@/lib/lines";
 import { enqueue } from "@/lib/queue";
 import { scoreLabel, winChance } from "@/lib/score";
-import type { Analysis, Game } from "@/lib/types";
+import type { Analysis, Game, Line } from "@/lib/types";
 import Board, { EvalBar, type BoardArrow } from "./Board";
 import EnginePanel from "./EnginePanel";
 import EvalGraph from "./EvalGraph";
 import { useEngineLines, useQueue } from "./hooks";
+import { LineRow } from "./Lines";
 import { QualityMark, QualityTable } from "./Quality";
 import { BranchNotice, MoveControls } from "./MoveControls";
 import { Empty, ErrorNote, formatDate, Result, SEVERITY, Skeleton, TIME_CLASS } from "./ui";
@@ -23,11 +26,11 @@ import { useExplorer, type MainMove } from "./useExplorer";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-export default function Review({ id, initialPly }: { id: string; initialPly: number | null }) {
+export default function Review({ id, initialPly, variant }: { id: string; initialPly: number | null; variant: string | null }) {
   const data = useLiveQuery(async () => {
     const game = await db.games.get(id);
     const analysis = await db.analyses.where({ gameId: id, current: 1 }).first();
-    return { game, analysis };
+    return { game, analysis, lines: await linesOfGame(id) };
   }, [id]);
 
   const parsed = useMemo(() => {
@@ -63,7 +66,7 @@ export default function Review({ id, initialPly }: { id: string; initialPly: num
       </div>
     );
   }
-  return <Loaded key={id} game={data.game} analysis={data.analysis} main={parsed!.main} initialPly={initialPly} />;
+  return <Loaded key={id} game={data.game} analysis={data.analysis} main={parsed!.main} lines={data.lines} initialPly={initialPly} variant={variant} />;
 }
 
 function Header({ game }: { game: Game }) {
@@ -81,9 +84,27 @@ function Header({ game }: { game: Game }) {
   );
 }
 
-function Loaded({ game, analysis, main, initialPly }: { game: Game; analysis?: Analysis; main: MainMove[]; initialPly: number | null }) {
+function Loaded({ game, analysis, main, lines, initialPly, variant }: { game: Game; analysis?: Analysis; main: MainMove[]; lines: Line[]; initialPly: number | null; variant: string | null }) {
   // Opened from a lesson: show the position before the error, where I can still think.
   const ex = useExplorer(main[0]?.before ?? START, main, initialPly == null ? -1 : initialPly);
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const fail = (e: unknown) => setError(`No se pudo guardar: ${e instanceof Error ? e.message : e}`);
+  useEffect(() => {
+    const l = lines.find((l) => l.id === variant);
+    if (l) ex.load(l.ply - 1, l.moves);
+    // Only when the page opens on a variation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variant]);
+  const onBoard = ex.branch.active ? lines.find((l) => l.ply === ex.ply + 1 && l.moves.join() === ex.branch.moves.join()) : undefined;
+  const asLine = (kind: NewLine["kind"], moves: string[]): NewLine => ({
+    kind, moves, gameId: game.id, ply: ex.ply + 1, fen: ex.base, color: game.myColor ?? "w", title: game.myColor ? `Contra ${opponentOf(game)}` : `${game.white} – ${game.black}`,
+    ending: null, fixed: 0, rivalElo: (game.myColor === "b" ? game.whiteElo : game.blackElo) ?? undefined, rivalName: game.myColor ? opponentOf(game) : undefined,
+  });
+  function playHere() {
+    if (!ex.branch.shown) return router.push(`/jugar/?id=${encodeURIComponent(game.id)}&desde=${ex.ply}`);
+    saveLine(asLine("play", ex.branch.moves.slice(0, ex.branch.shown))).then((id) => router.push(resumeHref({ id })), fail);
+  }
   const [flipped, setFlipped] = useState(false);
   const [engineOn, setEngineOn] = useState(false);
   const live = useEngineLines(ex.fen, engineOn);
@@ -129,7 +150,9 @@ function Loaded({ game, analysis, main, initialPly }: { game: Game; analysis?: A
         </div>
 
         <div className="space-y-3">
-          <BranchNotice ex={ex} />
+          <BranchNotice ex={ex} saved={!!onBoard} onSave={() => void saveLine(asLine("analysis", ex.branch.moves)).catch(fail)} />
+          {error && <ErrorNote>{error}</ErrorNote>}
+          <button className="btn-plain w-full" onClick={playHere}>Jugar desde esta posición</button>
           {moves ? (
             <>
               {current && !bad && quality && <GoodNote key={ex.ply} san={current.san} ply={ex.ply} quality={quality} />}
@@ -155,6 +178,14 @@ function Loaded({ game, analysis, main, initialPly }: { game: Game; analysis?: A
             </>
           ) : (
             <Pending game={game} />
+          )}
+          {lines.length > 0 && (
+            <section>
+              <h2 className="mb-2">Tus variantes</h2>
+              <ul className="panel divide-y divide-line overflow-hidden">
+                {lines.map((l) => <LineRow key={l.id} line={l} active={l.id === onBoard?.id} onOpen={() => { ex.load(l.ply - 1, l.moves); scrollTo({ top: 0, behavior: "smooth" }); }} />)}
+              </ul>
+            </section>
           )}
           <EnginePanel fen={ex.fen} on={engineOn} onToggle={() => setEngineOn(!engineOn)} live={live} onPlay={ex.move} />
           <MoveList main={main} grades={grades} analysis={analysis} ply={ex.branch.active ? null : ex.ply} onSeek={ex.seek} />

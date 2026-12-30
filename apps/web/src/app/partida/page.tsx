@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui";
 function FromUrl() {
   const params = useSearchParams();
   const ply = params.get("jugada");
-  return <Review id={params.get("id") ?? ""} initialPly={ply != null && /^\d+$/.test(ply) ? Number(ply) : null} />;
+  return <Review id={params.get("id") ?? ""} initialPly={ply != null && /^\d+$/.test(ply) ? Number(ply) : null} variant={params.get("variante")} />;
 }
 
 export default function Page() {

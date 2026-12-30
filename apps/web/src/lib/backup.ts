@@ -1,8 +1,9 @@
 import { db, saveSettings } from "./db";
-import type { Analysis, Archive, Attempt, Exercise, Game, Setting } from "./types";
+import type { Analysis, Archive, Attempt, Exercise, Game, Line, Setting } from "./types";
 
 const FORMAT = "eloup-backup";
-const VERSION = 1;
+// 2: adds lines.
+const VERSION = 2;
 
 interface Backup {
   format: typeof FORMAT;
@@ -13,11 +14,12 @@ interface Backup {
   archives: Archive[];
   exercises: Exercise[];
   attempts: Attempt[];
+  lines: Line[];
   settings: Setting[];
 }
 
 export async function createBackup(): Promise<Backup> {
-  return db.transaction("r", [db.games, db.analyses, db.archives, db.exercises, db.attempts, db.settings], async () => ({
+  return db.transaction("r", [db.games, db.analyses, db.archives, db.exercises, db.attempts, db.lines, db.settings], async () => ({
     format: FORMAT,
     version: VERSION,
     createdAt: Date.now(),
@@ -26,6 +28,7 @@ export async function createBackup(): Promise<Backup> {
     archives: await db.archives.toArray(),
     exercises: await db.exercises.toArray(),
     attempts: await db.attempts.toArray(),
+    lines: await db.lines.toArray(),
     settings: await db.settings.toArray(),
   }));
 }
@@ -39,7 +42,8 @@ export function readBackup(text: string): Backup {
   }
   if (data?.format !== FORMAT) throw new Error("El archivo no es una copia de EloUp");
   if ((data.version ?? 0) > VERSION) throw new Error("La copia es de una versión más nueva de EloUp");
-  for (const key of ["games", "analyses", "archives", "exercises", "attempts", "settings"] as const) {
+  if (data.version === 1) data.lines ??= [];
+  for (const key of ["games", "analyses", "archives", "exercises", "attempts", "lines", "settings"] as const) {
     if (!Array.isArray(data[key])) throw new Error(`La copia está incompleta: falta "${key}"`);
   }
   return data as Backup;
@@ -49,7 +53,7 @@ export function readBackup(text: string): Backup {
  *  have the same record, the one with more progress wins. */
 export async function restoreBackup(b: Backup): Promise<{ games: number; analyses: number }> {
   const added = { games: 0, analyses: 0 };
-  await db.transaction("rw", [db.games, db.analyses, db.archives, db.exercises, db.attempts, db.settings], async () => {
+  await db.transaction("rw", [db.games, db.analyses, db.archives, db.exercises, db.attempts, db.lines, db.settings], async () => {
     const mine = new Map((await db.games.toArray()).map((g) => [g.id, g]));
     for (const g of b.games) {
       const here = mine.get(g.id);
@@ -83,6 +87,10 @@ export async function restoreBackup(b: Backup): Promise<{ games: number; analyse
     const attempts = new Set((await db.attempts.toArray()).map((a) => `${a.exerciseId}|${a.at}`));
     for (const { id: _id, ...a } of b.attempts) {
       if (!attempts.has(`${a.exerciseId}|${a.at}`)) await db.attempts.add(a);
+    }
+    for (const l of b.lines) {
+      const here = await db.lines.get(l.id);
+      if (!here || l.updatedAt > here.updatedAt) await db.lines.put(l);
     }
     const settings = new Set((await db.settings.toArray()).map((s) => s.key));
     await saveSettings(Object.fromEntries(b.settings.filter((s) => !settings.has(s.key)).map((s) => [s.key, s.value])));

@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
-import type { Analysis, Archive, Attempt, CachedEval, Exercise, Game, Setting } from "./types";
+import type { Analysis, Archive, Attempt, CachedEval, Exercise, Game, Line, Setting } from "./types";
 
 // Schema changes go in a new `version(n)` block with an upgrade function; never
 // edit a published one. Dexie runs them in order and keeps existing data.
@@ -10,6 +10,7 @@ export class EloUpDb extends Dexie {
   exercises!: EntityTable<Exercise, "id">;
   attempts!: EntityTable<Attempt, "id">;
   evals!: EntityTable<CachedEval, "key">;
+  lines!: EntityTable<Line, "id">;
   settings!: EntityTable<Setting, "key">;
 
   constructor(name = "eloup") {
@@ -23,6 +24,7 @@ export class EloUpDb extends Dexie {
       evals: "key",
       settings: "key",
     });
+    this.version(2).stores({ lines: "id, player, gameId, [player+updatedAt]" });
   }
 }
 
@@ -43,6 +45,8 @@ export interface Settings {
   learned: string[];
   paused: boolean;
   lastSync: number;
+  /** Last version whose news were shown. */
+  seenVersion: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -57,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   learned: [],
   paused: false,
   lastSync: 0,
+  seenVersion: "",
 };
 
 export async function getSettings(): Promise<Settings> {

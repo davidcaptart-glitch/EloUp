@@ -1,0 +1,35 @@
+[
+  {
+    "version": "0.3.0",
+    "date": "2026-12-30",
+    "title": "Tus partidas se guardan y se reviven",
+    "changes": [
+      { "what": "Las partidas contra el motor se guardan en cada jugada", "why": "Si cierras la app, en Hoy aparece «Sigue tu partida» y continúas donde estabas." },
+      { "what": "Tus variantes quedan junto a su partida", "why": "Puedes probar varios caminos, guardarlos, compararlos y volver a verlos cuando quieras." },
+      { "what": "Botón para reproducir la partida sola", "why": "Repasas cualquier partida o variante sin pulsar jugada a jugada, tantas veces como quieras." },
+      { "what": "Jugar desde cualquier posición", "why": "Antes solo podías retomar una partida desde un error." },
+      { "what": "EloUp mira tu cuenta de Chess.com cada minuto", "why": "Con la app abierta, las partidas nuevas entran y se analizan solas. Antes había que esperar una hora o pulsar Sincronizar." },
+      { "what": "Esta página de novedades", "why": "Cada versión explica qué cambia y en qué te ayuda." }
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-30",
+    "title": "Un entrenador que te corrige",
+    "changes": [
+      { "what": "Explica cada fallo y te deja rectificar", "why": "Recibes un consejo, mueves otra vez y sigues la partida hasta el final." },
+      { "what": "Academia de aperturas, medio juego y finales", "why": "Aprendes la teoría y los nombres, y la practicas en el tablero." },
+      { "what": "Tipos de jugada, de brillante a error grave", "why": "Ves de un vistazo tus aciertos y tus fallos." },
+      { "what": "Tableros, piezas y sonido nuevos", "why": "El tablero se lee mejor y cada movimiento se oye." }
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-30",
+    "title": "Primera versión para el móvil",
+    "changes": [
+      { "what": "App instalable que funciona sin conexión", "why": "Tus partidas se analizan en el propio móvil, sin servidor ni claves." },
+      { "what": "Coach con tus partidas de Chess.com", "why": "Encuentra los errores que más repites y los convierte en ejercicios." }
+    ]
+  }
+]

@@ -23,7 +23,7 @@ export default function OpeningTrainer({ lesson, onLearned, footer }: { lesson: 
   }, [lesson]);
 
   if (mode === "play") {
-    return <Guided start={line.moves.at(-1)!.after} guide={guide} intro={`Ya estás en la posición de la ${lesson.name}. Sigue el plan.`} footer={<><button className="btn-plain" onClick={() => setMode("learn")}>Volver a la teoría</button>{footer}</>} />;
+    return <Guided record={{ title: lesson.name, gameId: null, ply: 0 }} start={line.moves.at(-1)!.after} guide={guide} intro={`Ya estás en la posición de la ${lesson.name}. Sigue el plan.`} footer={<><button className="btn-plain" onClick={() => setMode("learn")}>Volver a la teoría</button>{footer}</>} />;
   }
   return mode === "learn"
     ? <Learn key="learn" lesson={lesson} line={line} onDrill={() => setMode("drill")} />

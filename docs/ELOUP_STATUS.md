@@ -28,6 +28,13 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - `lib/academy.ts` contiene la teoría. `tests/academy.test.ts` comprueba con el motor que las líneas son legales y correctas.
 - Los tableros se generan con `scripts/boards.py` y los sonidos se sintetizan en `lib/sound.ts`.
 
+## Tercera entrega (0.3.0)
+
+- Tabla `lines` (versión 2 de la base de datos): partidas contra el motor y variantes propias. Se escribe en cada jugada y nunca modifica la partida original. La copia de seguridad pasa a la versión 2 y sigue leyendo las antiguas.
+- Una jugada en duda (mientras se juzga o se pide rectificar) no se guarda: al volver se está justo antes de ella.
+- `watchAccount` consulta Chess.com al abrir, al volver, al recuperar la conexión y cada minuto con la app a la vista. Se vincula por nombre de usuario: los datos son públicos y no hace falta contraseña.
+- `lib/changelog.json` explica cada versión y se ve en `/novedades/`. Un test obliga a que coincida con `package.json`. Cada versión publicada lleva su etiqueta de git.
+
 ## Problemas de la auditoría resueltos
 
 Meses perdidos al sincronizar (A2), ejercicios irresolubles (A3), versión vulnerable de Next (A4), errores del rival en mis ejercicios (B1), mates y umbrales (B2, B3), intentos fallidos sin registrar (B6), cola perdida al reiniciar (B7), posiciones ilegales (B8), claves y CORS (B9, B10), historial (C2), PGN original (C3), mates ocultos (C8) y variantes (C9). El resto pertenecía a la API retirada.
@@ -45,4 +52,4 @@ Siguen en el historial de git y, la parte de servidor, en `apps/api`.
 - Medir velocidad y batería en móviles reales, y probar en iPhone.
 - Fase 2: afinar detectores (piezas sobrecargadas, jugadas intermedias, estructura de peones).
 - Más variantes por apertura y avisar cuando una partida propia se sale de la teoría.
-- Guardar una partida en curso contra el motor: hoy se pierde al cerrar la app.
+- Mirar Chess.com con la app cerrada: el navegador no lo permite de forma fiable; se pone al día al abrirla.

@@ -43,6 +43,7 @@ export default function Session({ exercises, title, onAgain }: { exercises: Exer
         start={ex.fen}
         exercise={ex}
         guide={guide}
+        record={{ title: game ? `Contra ${opponentOf(game)}` : "Ejercicio de Lichess", gameId: ex.gameId, ply: ex.ply ?? 0 }}
         rivalElo={(game && (game.myColor === "w" ? game.blackElo : game.whiteElo)) ?? ex.rating ?? undefined}
         rivalName={game ? opponentOf(game) : undefined}
         onAnswer={(ok) => {

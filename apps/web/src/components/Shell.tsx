@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { BASE } from "@/lib/base";
 import { db } from "@/lib/db";
 import { pause, resume, runQueue } from "@/lib/queue";
-import { syncIfStale } from "@/lib/syncStore";
+import { watchAccount } from "@/lib/syncStore";
 import { useQueue, useSettings } from "./hooks";
 import { Icon, Logo, type IconName } from "./icons";
 
@@ -26,7 +26,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Pick up the queue left by a closed app.
     void runQueue();
-    void syncIfStale();
+    return watchAccount();
   }, []);
 
   const active = (href: string) =>

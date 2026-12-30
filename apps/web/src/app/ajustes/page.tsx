@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from "@/components/Board";
 import { useSettings } from "@/components/hooks";
@@ -9,6 +10,7 @@ import { ErrorNote, Skeleton } from "@/components/ui";
 import { BASE } from "@/lib/base";
 import { createBackup, readBackup, restoreBackup } from "@/lib/backup";
 import { playSound } from "@/lib/sound";
+import { VERSION } from "@/lib/changelog";
 import { saveSettings, type Settings } from "@/lib/db";
 
 export default function SettingsPage() {
@@ -56,6 +58,7 @@ export default function SettingsPage() {
       <BackupSection />
       <section className="space-y-2 text-sm text-soft">
         <h2 className="text-ink">Acerca de</h2>
+        <p>Versión {VERSION}. <Link className="text-accent underline" href="/novedades/">Qué ha cambiado</Link></p>
         <p>EloUp no envía tus partidas a ningún servidor. Solo consulta Chess.com para descargarlas y Lichess para añadir problemas.</p>
         <p>
           Basado en <a className="underline" href="https://github.com/PrestonYadegar/chess-coach">chess-coach</a> (MIT). Motor: <a className="underline" href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> (<a className="underline" href={`${BASE}/engine/LICENSE.txt`}>GPLv3</a>). Aperturas y problemas: Lichess (CC0). Piezas de <a className="underline" href={`${BASE}/pieces/LICENSES.md`}>varios autores</a>.
@@ -74,6 +77,7 @@ function Account({ s }: { s: Settings }) {
         <input className="field" aria-label="Usuario de Chess.com" value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
         <button className="btn-plain" disabled={name.trim().toLowerCase() === s.username || !name.trim()}>Cambiar</button>
       </form>
+      {s.username && <p className="text-sm">Vinculado con <span className="font-semibold">{s.username}</span>. Con la app abierta, EloUp busca partidas nuevas cada minuto, y también al volver a ella.</p>}
       <p className="text-sm text-soft">Si cambias de usuario, las partidas del anterior se conservan y vuelven al recuperarlo.</p>
       {s.username && <SyncButton username={s.username} full />}
     </section>

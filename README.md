@@ -24,6 +24,8 @@ EloUp descarga tus partidas públicas de Chess.com, las analiza con Stockfish en
 - **Entrenar:** tus errores como ejercicios con repaso espaciado, más problemas de Lichess. Si fallas, te explica por qué, te deja rectificar y puedes seguir la partida hasta el final contra el motor.
 - **Academia:** doce aperturas, tácticas, mates con nombre, estrategia y finales. Stockfish comprueba todas las líneas en los tests.
 - **Tablero:** cinco acabados, seis juegos de piezas y sonido.
+- **Todo se guarda:** las partidas contra el motor continúan donde las dejaste y tus variantes quedan junto a cada partida.
+- **Cuenta vinculada:** con la app abierta, tus partidas nuevas de Chess.com entran y se analizan solas.
 - **Análisis libre:** carga cualquier FEN o PGN y analízalo.
 
 Los datos viven solo en el dispositivo. Guarda una copia desde Ajustes para no perderlos o llevarlos a otro.

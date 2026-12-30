@@ -6,10 +6,11 @@ import { figurine, lineToSan, play, turnOf } from "@/lib/chess";
 import { Engine, MAX_ELO } from "@/lib/engine";
 import { check } from "@/lib/exercises";
 import { endingOf, Guide, type Ending, type Judgement } from "@/lib/guide";
+import { saveLine, toMove } from "@/lib/lines";
 import { LESSONS } from "@/lib/lessons";
 import { INACCURACY_LOSS, winChance } from "@/lib/score";
 import { playSound } from "@/lib/sound";
-import type { Exercise, Score } from "@/lib/types";
+import type { Color, Exercise, Line, Score } from "@/lib/types";
 import Board, { EvalBar, type BoardArrow } from "./Board";
 import { useSettings } from "./hooks";
 import { Icon } from "./icons";
@@ -31,6 +32,12 @@ export type Goal = { kind: "win" } | { kind: "hold"; moves: number };
 
 interface Props {
   start: string;
+  /** My side; by default, the one to move. */
+  color?: Color;
+  /** How the game is filed. It is saved on every move, so closing the app loses nothing. */
+  record: { title: string; gameId: string | null; ply: number };
+  /** Saved game to go on with. */
+  resume?: Line;
   /** With an exercise, its solution comes first and the game goes on after it. */
   exercise?: Exercise;
   guide: () => Guide;
@@ -52,28 +59,48 @@ const WON = 60;
 
 type Phase = "move" | "judging" | "fix" | "solved" | "rival" | "end";
 
-export default function Guided({ start, exercise: ex, guide, rivalElo = 1500, rivalName, strict, goal = { kind: "win" }, intro, onAnswer, onEnd, footer }: Props) {
-  const color = turnOf(start);
+export default function Guided({ start, color: mine, record, resume, exercise: ex, guide, rivalElo = 1500, rivalName, strict, goal = { kind: "win" }, intro, onAnswer, onEnd, footer }: Props) {
+  const color = mine ?? turnOf(start);
   const settings = useSettings();
   const elo = strict ? MAX_ELO : settings?.rivalElo || rivalElo;
 
-  const [moves, setMoves] = useState<string[]>([]);
+  const [moves, setMoves] = useState<string[]>(resume?.moves ?? []);
   const [stage, setStage] = useState<"solve" | "play">(ex ? "solve" : "play");
-  const [phase, setPhase] = useState<Phase>("move");
+  const [phase, setPhase] = useState<Phase>(resume?.ending ? "end" : toMove({ fen: start, moves: resume?.moves ?? [] }) === color ? "move" : "rival");
   const [verdict, setVerdict] = useState<Judgement | null>(null);
   /** Advice that stays on screen while the move is tried again. */
   const [advice, setAdvice] = useState<Judgement | null>(null);
   const [hint, setHint] = useState<{ level: 1 | 2; uci: string } | null>(null);
   const [praise, setPraise] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
-  const [ending, setEnding] = useState<Ending | null>(null);
-  const [fixed, setFixed] = useState(0);
+  const [ending, setEnding] = useState<Ending | null>(resume?.ending ?? null);
+  const [fixed, setFixed] = useState(resume?.fixed ?? 0);
   const [score, setScore] = useState<Score | null>(null);
   const [error, setError] = useState<string | null>(null);
   const answered = useRef(false);
   /** Bumped whenever pending engine work stops being relevant. */
   const turn = useRef(0);
   useEffect(() => () => void turn.current++, []);
+
+  /** Saved record of this run. Writes are chained so they land in order. */
+  const file = useRef<{ id?: string; writes: Promise<void> }>({ id: resume?.id, writes: Promise.resolve() });
+  // "judging" and "fix" are skipped on purpose: what is stored is the position
+  // before the move in doubt. A plain exercise is not a game until it is played on.
+  const worthSaving = moves.length > 0 && (stage === "play" ? phase === "move" || phase === "rival" || phase === "end" : phase === "solved" && !!record.gameId && !revealed);
+  useEffect(() => {
+    if (!worthSaving) return;
+    const run = file.current;
+    const line = { ...record, kind: "play" as const, fen: start, color, moves, ending, fixed, rivalElo, rivalName, strict, goal };
+    run.writes = run.writes.then(async () => void (run.id = await saveLine(line, run.id))).catch((e) => setError(`No se pudo guardar la partida: ${message(e)}`));
+    // The rest is fixed for the whole game.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [worthSaving, moves, phase, ending, fixed]);
+
+  useEffect(() => {
+    // It was the engine's turn when the game was left, or it moves first.
+    if (phase === "rival" && stage === "play") void rival(moves);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const chess = useMemo(() => replay(start, moves), [start, moves]);
   const fen = chess.fen();
@@ -207,6 +234,21 @@ export default function Guided({ start, exercise: ex, guide, rivalElo = 1500, ri
     if (!settle(moves)) void rival(moves);
   }
 
+  /** Start over. The finished game stays saved and this one gets its own record. */
+  function again() {
+    turn.current++;
+    file.current = { writes: Promise.resolve() };
+    setMoves([]);
+    setStage(ex ? "solve" : "play");
+    setEnding(null);
+    setAdvice(null);
+    setPraise(null);
+    setFixed(0);
+    setRevealed(false);
+    if (turnOf(start) === color) setPhase("move");
+    else void rival([]);
+  }
+
   function askHint() {
     if (hint) return setHint({ ...hint, level: 2 });
     const id = turn.current;
@@ -264,7 +306,7 @@ export default function Guided({ start, exercise: ex, guide, rivalElo = 1500, ri
           {phase === "move" && stage === "solve" && <button className="btn-plain" onClick={reveal}>Ver solución</button>}
           {phase === "rival" && error && <button className="btn-primary" onClick={() => void rival(moves)}>Reintentar</button>}
           {phase === "solved" && <button className="btn-primary flex-1" onClick={goOn} autoFocus>Seguir la partida</button>}
-          {phase === "end" && <button className="btn-plain" onClick={() => { turn.current++; setMoves([]); setStage(ex ? "solve" : "play"); setEnding(null); setAdvice(null); setPraise(null); setFixed(0); setRevealed(false); setPhase("move"); }}>Repetir</button>}
+          {phase === "end" && <button className="btn-plain" onClick={again}>Repetir</button>}
           {(phase === "solved" || phase === "end" || stage === "play") && footer}
         </div>
         <div aria-live="polite" className="space-y-2">
@@ -322,7 +364,7 @@ export default function Guided({ start, exercise: ex, guide, rivalElo = 1500, ri
 
         {stage === "play" && phase !== "end" && (
           <p className="text-sm text-soft">
-            {strict ? "El rival juega a su máximo nivel." : elo >= MAX_ELO ? "El motor juega a su máximo nivel." : rivalName && !settings?.rivalElo ? `El motor juega por ${rivalName}, a un nivel parecido.` : `El motor juega a un nivel aproximado de ${elo}.`} Si fallas, te aviso y puedes rectificar.
+            {strict ? "El rival juega a su máximo nivel." : elo >= MAX_ELO ? "El motor juega a su máximo nivel." : rivalName && !settings?.rivalElo ? `El motor juega por ${rivalName}, a un nivel parecido.` : `El motor juega a un nivel aproximado de ${elo}.`} Si fallas, te aviso y puedes rectificar. La partida se guarda sola.
           </p>
         )}
       </div>

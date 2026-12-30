@@ -179,6 +179,7 @@ function Lesson({ lesson }: { lesson: AcademyLesson }) {
             <ol className="mt-2 max-w-prose list-decimal space-y-1 pl-5 text-sm">{lesson.steps.map((s) => <li key={s}>{s}</li>)}</ol>
           </details>
           <Guided
+            record={{ title: lesson.name, gameId: null, ply: 0 }}
             start={lesson.fen}
             exercise={exercise}
             guide={guide}

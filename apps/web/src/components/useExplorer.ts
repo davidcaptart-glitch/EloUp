@@ -39,6 +39,13 @@ export function useExplorer(startFen: string, main: MainMove[], initialPly = -1)
     setPly(Math.max(-1, Math.min(to, main.length - 1)));
   }, [main.length]);
 
+  /** Put a saved variation on the board, just after its first move. */
+  const load = useCallback((from: number, moves: string[]) => {
+    setPly(from);
+    setBranch(moves);
+    setShown(Math.min(1, moves.length));
+  }, []);
+
   const step = useCallback((delta: 1 | -1) => {
     if (branch.length && !(delta < 0 && shown === 0) && !(delta > 0 && shown === branch.length)) setShown(shown + delta);
     else if (!branch.length) seek(at + delta);
@@ -68,7 +75,7 @@ export function useExplorer(startFen: string, main: MainMove[], initialPly = -1)
   }, [step, seek, main.length]);
 
   const last = shown ? branch[shown - 1] : at >= 0 ? main[at].uci : null;
-  return { fen, ply: at, seek, step, move, last, branch: { active: branch.length > 0, sans, shown, show: setShown, leave: () => seek(at) } };
+  return { fen, base, ply: at, seek, step, move, load, last, branch: { active: branch.length > 0, moves: branch, sans, shown, show: setShown, leave: () => seek(at) } };
 }
 
 export type Explorer = ReturnType<typeof useExplorer>;

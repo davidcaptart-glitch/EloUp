@@ -3,19 +3,80 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Guided, { useGuide } from "@/components/Guided";
 import { Empty, Skeleton } from "@/components/ui";
 import { movesOf, turnOf } from "@/lib/chess";
 import { opponentOf } from "@/lib/coach";
 import { db } from "@/lib/db";
+import { isOpen, lineHref, linesOfGame, resumeHref } from "@/lib/lines";
 import type { Exercise } from "@/lib/types";
 
-/** Replays one of my games from the move I got wrong. */
-function FromGame() {
+/** ?linea=<id>[&otra=1] goes on with a saved game, or plays it again.
+ *  ?id=<game>&jugada=<ply> replays my game from the move I got wrong.
+ *  ?id=<game>&desde=<ply> plays on from the position after that move. */
+function FromUrl() {
   const params = useSearchParams();
+  const line = params.get("linea");
+  if (line) return <Saved key={line} id={line} again={params.has("otra")} />;
+  const from = params.get("desde");
   const id = params.get("id") ?? "";
-  const ply = Number(params.get("jugada") ?? 0);
+  return from != null ? <From key={`${id}:${from}`} id={id} ply={Number(from)} /> : <Fix key={`${id}:${params.get("jugada")}`} id={id} ply={Number(params.get("jugada") ?? 0)} />;
+}
+
+const missing = (title: string) => <Empty title={title}><Link className="text-accent underline" href="/partidas/">Ver tus partidas</Link></Empty>;
+
+function Saved({ id, again }: { id: string; again: boolean }) {
+  const guide = useGuide();
+  // Read once: the game writes to this same record on every move.
+  const line = useOnce(async () => (await db.lines.get(id)) ?? null);
+  if (line === undefined) return <Skeleton className="h-[70vh]" />;
+  if (!line) return missing("No encuentro esa partida guardada");
+  return (
+    <div className="space-y-3">
+      <h1 className="truncate text-xl">{line.title}</h1>
+      <Guided
+        start={line.fen}
+        color={line.color}
+        guide={guide}
+        resume={again ? undefined : line}
+        record={{ title: line.title, gameId: line.gameId, ply: line.ply }}
+        rivalElo={line.rivalElo}
+        rivalName={line.rivalName}
+        strict={line.strict}
+        goal={line.goal}
+        footer={<Link className="btn-plain" href={lineHref(line)}>{line.gameId ? "Ver en la partida" : "Repasarla"}</Link>}
+      />
+    </div>
+  );
+}
+
+function From({ id, ply }: { id: string; ply: number }) {
+  const guide = useGuide();
+  const game = useLiveQuery(async () => (await db.games.get(id)) ?? null, [id]);
+  if (game === undefined) return <Skeleton className="h-[70vh]" />;
+  const moves = game ? movesOf(game.pgn) : [];
+  const start = ply < 0 ? moves[0]?.before : moves[ply]?.after;
+  if (!game || !start) return missing("No encuentro esa posición");
+  const color = game.myColor ?? turnOf(start);
+  return (
+    <div className="space-y-3">
+      <h1 className="truncate text-xl">Contra {opponentOf(game)}, desde aquí</h1>
+      <Guided
+        start={start}
+        color={color}
+        guide={guide}
+        intro="Juega la partida otra vez, a tu manera."
+        record={{ title: `Contra ${opponentOf(game)}`, gameId: id, ply: ply + 1 }}
+        rivalElo={(color === "w" ? game.blackElo : game.whiteElo) ?? undefined}
+        rivalName={opponentOf(game)}
+        footer={<Link className="btn-plain" href={`/partida/?id=${encodeURIComponent(id)}`}>Volver a la partida</Link>}
+      />
+    </div>
+  );
+}
+
+function Fix({ id, ply }: { id: string; ply: number }) {
   const guide = useGuide();
   const data = useLiveQuery(async () => {
     const game = await db.games.get(id);
@@ -29,27 +90,46 @@ function FromGame() {
     };
     return { game, exercise };
   }, [id, ply]);
+  // Only what was open on arrival, not the game being played now.
+  const arrived = useOnce(async () => (await linesOfGame(id)).find((l) => l.ply === ply && isOpen(l) && l.moves.length > 1) ?? null);
 
   if (data === undefined) return <Skeleton className="h-[70vh]" />;
-  const back = `/partida/?id=${encodeURIComponent(id)}&jugada=${ply}`;
-  if (!data) return <Empty title="No encuentro esa jugada"><Link className="text-accent underline" href="/partidas/">Ver tus partidas</Link></Empty>;
+  if (!data) return missing("No encuentro esa jugada");
   const { game, exercise } = data;
   return (
     <div className="space-y-3">
       <h1 className="truncate text-xl">Otra oportunidad contra {opponentOf(game)}</h1>
+      {arrived && (
+        <p className="panel flex items-center justify-between gap-3 py-1 pl-4 pr-1 text-sm">
+          Dejaste esta partida a medias.
+          <Link className="btn text-accent" href={resumeHref(arrived)}>Seguirla</Link>
+        </p>
+      )}
       <Guided
-        key={`${id}:${ply}`}
         start={exercise.fen}
         exercise={exercise}
         guide={guide}
+        record={{ title: `Contra ${opponentOf(game)}`, gameId: id, ply }}
         rivalElo={(turnOf(exercise.fen) === "w" ? game.blackElo : game.whiteElo) ?? undefined}
         rivalName={opponentOf(game)}
-        footer={<Link className="btn-plain" href={back}>Volver a la partida</Link>}
+        footer={<Link className="btn-plain" href={`/partida/?id=${encodeURIComponent(id)}&jugada=${ply}`}>Volver a la partida</Link>}
       />
     </div>
   );
 }
 
+/** The result of a query when the component mounted. */
+function useOnce<T>(query: () => Promise<T>): T | undefined {
+  const [value, setValue] = useState<T>();
+  useEffect(() => {
+    let live = true;
+    void query().then((v) => live && setValue(v));
+    return () => void (live = false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return value;
+}
+
 export default function Page() {
-  return <Suspense fallback={<Skeleton className="h-[70vh]" />}><FromGame /></Suspense>;
+  return <Suspense fallback={<Skeleton className="h-[70vh]" />}><FromUrl /></Suspense>;
 }
