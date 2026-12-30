@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-30",
+    "title": "Aprende la teoría jugando",
+    "changes": [
+      { "what": "Cada apertura se aprende en tres pasos", "why": "Primero la juegas con flechas, después de memoria y al final en una mini partida de ocho jugadas contra el motor." },
+      { "what": "25 aperturas famosas más, 37 en total", "why": "Entran la Catalana, la Inglesa, el Gambito de Rey, el Gambito Evans, la Holandesa y otras, explicadas jugada a jugada." },
+      { "what": "Buscador con más de 3000 aperturas y variantes", "why": "Escribe un nombre, como Najdorf, y juégala en vivo." },
+      { "what": "Un curso ordenado", "why": "La Academia te dice siempre qué lección toca, desde los mates básicos hasta el nivel de club." },
+      { "what": "Tu Elo en la pantalla de Hoy", "why": "Ves cuánto has subido o bajado este mes en cada ritmo." },
+      { "what": "Diseño nuevo de marfil, negro y nogal", "why": "El tablero ocupa todo el ancho y se lee mejor. En horizontal, el texto queda al lado." }
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-30",
     "title": "Tus partidas se guardan y se reviven",

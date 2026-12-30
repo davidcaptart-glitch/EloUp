@@ -99,3 +99,71 @@ export function translate(name: string): string {
 export function family(name: string): string {
   return name.split(":")[0];
 }
+
+// Display only. Stored names stay as they are, so filters and old games keep working.
+const WORDS: [RegExp, string][] = [
+  [/^Closed$/, "cerrada"], [/^Fool's Mate$/, "mate del loco"], [/^Scholar's Mate$/, "mate del pastor"], [/^Open$/, "abierta"], [/^Main Line$/, "línea principal"],
+  [/^Exchange Variation$/, "variante del cambio"], [/^Advance Variation$/, "variante del avance"],
+  [/^Classical Variation$/, "variante clásica"], [/^Classical Defense$/, "defensa clásica"], [/^Classical Attack$/, "ataque clásico"],
+  [/^Symmetrical Variation$/, "variante simétrica"], [/^Modern (Variation|Line)$/, "variante moderna"], [/^Modern Defense$/, "defensa moderna"],
+  [/^Normal (Variation|Line)$/, "variante normal"], [/^Spanish Variation$/, "variante española"], [/^Orthodox (Variation|Defense)$/, "variante ortodoxa"],
+  [/^Dragon Variation$/, "variante del Dragón"], [/^Accelerated Dragon$/, "Dragón acelerado"], [/^Yugoslav Attack$/, "ataque yugoslavo"],
+  [/^Two Knights (Variation|Defense|Attack)$/, "dos caballos"], [/^Three Knights Variation$/, "tres caballos"], [/^Four Knights Variation$/, "cuatro caballos"],
+  [/^English Attack$/, "ataque inglés"], [/^Four Pawns Attack$/, "ataque de los cuatro peones"], [/^Bishop's Gambit$/, "gambito de alfil"], [/^Scotch Gambit$/, "gambito escocés"],
+  [/^Scandinavian (Variation|Defense)$/, "variante escandinava"], [/^Czech Variation$/, "variante checa"], [/^Positional Variation$/, "variante posicional"],
+  [/^Retreat Variation$/, "variante de la retirada"], [/^King's English Variation$/, "variante de peón de rey"], [/^Wing Gambit$/, "gambito del flanco"],
+  [/^Fianchetto (Variation|Line)$/, "variante del fianchetto"], [/^Berlin Defense$/, "defensa berlinesa"], [/^Meran Variation$/, "variante Merano"],
+  [/^(.+) (?:Gambit|Countergambit) Accepted$/, "gambito $1 aceptado"], [/^(.+) (?:Gambit|Countergambit) Declined$/, "gambito $1 rehusado"],
+  [/^(.+) (?:Variation|Line)$/, "variante $1"], [/^(.+) Defense$/, "defensa $1"], [/^(.+) Attack$/, "ataque $1"],
+  [/^(.+) Countergambit$/, "contragambito $1"], [/^(.+) Gambit$/, "gambito $1"], [/^(.+) System$/, "sistema $1"],
+];
+const NAMES: Record<string, string> = {
+  "Danish Gambit": "Gambito Danés", "Polish Opening": "Apertura Polaca", "Polish Defense": "Defensa Polaca", "Latvian Gambit": "Gambito Letón",
+  "Elephant Gambit": "Gambito Elefante", "Hippopotamus Defense": "Defensa Hipopótamo", "Czech Defense": "Defensa Checa", "Portuguese Opening": "Apertura Portuguesa",
+  "Danish Gambit Accepted": "Gambito Danés aceptado", "Danish Gambit Declined": "Gambito Danés rehusado", "Lion Defense": "Defensa del León", "English Defense": "Defensa Inglesa", "Irish Gambit": "Gambito Irlandés", "Rat Defense": "Defensa de la Rata",
+};
+
+/** The full name in Spanish, for the screen. */
+export function spanish(name: string): string {
+  const [head, ...rest] = name.split(": ");
+  const word = (w: string) => WORDS.reduce<string | null>((out, [from, to]) => out ?? (from.test(w) ? w.replace(from, to) : null), null) ?? w;
+  const known = NAMES[head] ?? FAMILIES[head];
+  const generic = head
+    .replace(/^(.+) Gambit (Accepted|Declined)$/, (_, n, how) => `Gambito ${n} ${how === "Accepted" ? "aceptado" : "rehusado"}`)
+    .replace(/^(.+) Defense$/, "Defensa $1").replace(/^(.+) (?:Opening|Game)$/, "Apertura $1").replace(/^(.+) Attack$/, "Ataque $1")
+    .replace(/^(.+) Countergambit$/, "Contragambito $1").replace(/^(.+) Gambit$/, "Gambito $1").replace(/^(.+) System$/, "Sistema $1");
+  const tail = rest.join(": ").split(", ").filter(Boolean).map(word).join(", ");
+  return [known ?? generic, tail].filter(Boolean).join(": ");
+}
+
+export interface BookEntry {
+  /** SAN moves separated by spaces: the key in the book. */
+  line: string;
+  eco: string;
+  name: string;
+  /** Without accents or case, in both languages, to search in. */
+  text: string;
+}
+
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Every named opening once, by its shortest line; the ones with most variations first. */
+export function bookIndex(book: OpeningBook): BookEntry[] {
+  const byName = new Map<string, BookEntry>();
+  const size = new Map<string, number>();
+  for (const [line, [eco, original]] of Object.entries(book)) {
+    const head = family(original);
+    size.set(head, (size.get(head) ?? 0) + 1);
+    const old = byName.get(original);
+    if (old && old.line.length <= line.length) continue;
+    const name = spanish(original);
+    byName.set(original, { line, eco, name, text: plain(`${name} ${original} ${eco}`) });
+  }
+  return [...byName].sort((a, b) => size.get(family(b[0]))! - size.get(family(a[0]))! || a[1].line.length - b[1].line.length).map(([, e]) => e);
+}
+
+export function searchBook(index: BookEntry[], query: string): BookEntry[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return index.filter((e) => !e.name.includes(":"));
+  return index.filter((e) => words.every((w) => e.text.includes(w)));
+}

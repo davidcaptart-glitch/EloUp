@@ -21,7 +21,7 @@ const PAWN = {
 
 const tile = (scale, radius) => {
   const offset = (100 - 100 * scale) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="${radius}" fill="#2952d6"/><g transform="translate(${offset} ${offset}) scale(${scale})"><g fill="#fff">${PAWN.head}${PAWN.upper}</g><g fill="#b9ccff">${PAWN.lower}</g></g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="${radius}" fill="#422817"/><g transform="translate(${offset} ${offset}) scale(${scale})"><g fill="#f5f1e9">${PAWN.head}${PAWN.upper}</g><g fill="#d8bd9b">${PAWN.lower}</g></g></svg>`;
 };
 
 mkdirSync(out, { recursive: true });

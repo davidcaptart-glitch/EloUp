@@ -26,7 +26,7 @@ export default function EnginePanel({ fen, on, onToggle, live, onPlay }: {
           {live.lines.map((l, i) =>
             l?.pv.length ? (
               <li key={i}>
-                <button className="flex min-h-10 w-full items-baseline gap-3 px-4 py-2 text-left text-sm hover:bg-raised/60" onClick={() => onPlay(l.pv[0])}>
+                <button className="flex min-h-11 w-full items-baseline gap-3 px-4 py-2 text-left text-sm hover:bg-raised/60" onClick={() => onPlay(l.pv[0])}>
                   <span className="num w-12 shrink-0 font-semibold">{scoreLabel(l)}</span>
                   <span className="truncate text-soft">{lineToSan(fen, l.pv, 8).map(figurine).join(" ")}</span>
                 </button>

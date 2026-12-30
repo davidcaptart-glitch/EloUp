@@ -11,14 +11,14 @@ import type { Quality } from "@/lib/quality";
 import { useSettings } from "./hooks";
 import { QualityMark } from "./Quality";
 
-/** Textures live in public/boards (scripts/boards.py). `frame` is the rim that
- *  carries the coordinates. */
-export const BOARD_THEMES: Record<string, { label: string; dark: string; frame: string }> = {
-  wood: { label: "Nogal", dark: "#74421f", frame: "linear-gradient(145deg,#6b3f22,#3d2110 55%,#54301a)" },
-  green: { label: "Torneo", dark: "#476d40", frame: "linear-gradient(145deg,#3f5e3a,#223620 55%,#30492c)" },
-  eloup: { label: "Azul", dark: "#3f5f94", frame: "linear-gradient(145deg,#35507f,#1c2c4a 55%,#294066)" },
-  grey: { label: "Mármol", dark: "#545d68", frame: "linear-gradient(145deg,#59626d,#2d333b 55%,#434b55)" },
-  night: { label: "Ébano", dark: "#3c302e", frame: "linear-gradient(145deg,#453735,#1d1615 55%,#322725)" },
+/** Textures live in public/boards (scripts/boards.py). `dark` and `light` also
+ *  colour the coordinates, each on the opposite square. */
+export const BOARD_THEMES: Record<string, { label: string; dark: string; light: string }> = {
+  wood: { label: "Nogal", dark: "#74421f", light: "#efd9b8" },
+  green: { label: "Torneo", dark: "#3f6338", light: "#f1efdc" },
+  eloup: { label: "Azul", dark: "#3f5f94", light: "#eaf0fa" },
+  grey: { label: "Mármol", dark: "#545d68", light: "#f2f3f4" },
+  night: { label: "Ébano", dark: "#3c302e", light: "#efe2cd" },
 };
 
 /** Free piece sets in public/pieces; authors and licences in its LICENSES.md. */
@@ -49,7 +49,7 @@ export interface BoardArrow {
   kind: "best" | "played" | "engine";
 }
 
-const ARROW = { best: "#127a54", played: "#c42634", engine: "#2952d6" };
+const ARROW = { best: "#127a54", played: "#c42634", engine: "#2f5d8f" };
 
 interface Props {
   fen: string;
@@ -125,9 +125,7 @@ export default function Board({ fen, orientation = "w", lastMove, arrows = [], o
   }
 
   return (
-    <div className="relative w-full touch-manipulation select-none rounded-lg p-[3.4%] shadow-[0_10px_28px_-8px_rgba(15,12,10,.55),0_2px_6px_rgba(15,12,10,.3)]" style={{ background: theme.frame }}>
-    <Coordinates orientation={orientation} />
-    <div className="relative aspect-square overflow-hidden rounded-[2px] ring-1 ring-black/45" style={{ background: `${theme.dark} url(${BASE}/boards/${themeId}.webp) 0 0 / 100% 100%` }}>
+    <div className="relative aspect-square w-full touch-manipulation select-none overflow-hidden shadow-[0_12px_24px_-6px_rgba(0,0,0,.65)] ring-1 ring-black/50" style={{ background: `${theme.dark} url(${BASE}/boards/${themeId}.webp) 0 0 / 100% 100%` }}>
       <Chessboard
         options={{
           id: "eloup",
@@ -148,6 +146,7 @@ export default function Board({ fen, orientation = "w", lastMove, arrows = [], o
           onSquareClick: ({ square }) => onSquare(square),
         }}
       />
+      <Coordinates orientation={orientation} dark={theme.dark} light={theme.light} />
       {quality && lastMove && (
         <span className="pointer-events-none absolute z-10 grid h-[5.6%] w-[5.6%]" style={badgeAt(lastMove.slice(2, 4), orientation)}>
           <QualityMark quality={quality} className="h-full w-full text-[clamp(9px,1.6vw,15px)] shadow-[0_1px_4px_rgba(0,0,0,.5)] ring-1 ring-white/80" />
@@ -155,12 +154,12 @@ export default function Board({ fen, orientation = "w", lastMove, arrows = [], o
       )}
       {promotion?.fen === fen && (
         <div className="absolute inset-0 z-20 grid place-items-center bg-ink/50" role="dialog" aria-label="Elige la pieza de coronación" onClick={() => setPromotion(null)}>
-          <div className="flex gap-1 rounded-xl bg-surface p-2">
+          <div className="flex gap-1 rounded bg-surface p-2">
             {(["q", "r", "b", "n"] as const).map((p) => {
               return (
                 <button
                   key={p}
-                  className="h-14 w-14 rounded-lg hover:bg-raised"
+                  className="h-14 w-14 rounded hover:bg-raised"
                   aria-label={{ q: "Dama", r: "Torre", b: "Alfil", n: "Caballo" }[p]}
                   onClick={() => {
                     setPromotion(null);
@@ -175,19 +174,21 @@ export default function Board({ fen, orientation = "w", lastMove, arrows = [], o
         </div>
       )}
     </div>
-    </div>
   );
 }
 
-function Coordinates({ orientation }: { orientation: Color }) {
+/** Rank and file inside the edge squares, so the board can use the whole width. */
+function Coordinates({ orientation, dark, light }: { orientation: Color; dark: string; light: string }) {
   const files = [..."abcdefgh"];
   const ranks = [..."87654321"];
   if (orientation === "b") { files.reverse(); ranks.reverse(); }
-  const text = "text-[clamp(8px,2.3cqw,14px)] font-semibold leading-none text-white/75";
+  // The bottom left square is dark on both sides of the board.
   return (
-    <div className="pointer-events-none absolute inset-0 [container-type:inline-size]" aria-hidden="true">
-      <div className={`absolute inset-x-[3.4%] bottom-0 flex h-[3.4%] items-center ${text}`}>{files.map((f) => <span key={f} className="flex-1 text-center">{f}</span>)}</div>
-      <div className={`absolute inset-y-[3.4%] left-0 flex w-[3.4%] flex-col ${text}`}>{ranks.map((r) => <span key={r} className="grid flex-1 place-items-center">{r}</span>)}</div>
+    <div className="pointer-events-none absolute inset-0 font-semibold leading-none [container-type:inline-size]" aria-hidden="true">
+      <div className="text-[clamp(9px,2.9cqw,14px)]">
+        {ranks.map((r, i) => <span key={r} className="absolute left-[0.6%]" style={{ top: `${i * 12.5 + 0.7}%`, color: i % 2 ? light : dark }}>{r}</span>)}
+        {files.map((f, i) => <span key={f} className="absolute bottom-[0.6%]" style={{ right: `${(7 - i) * 12.5 + 0.7}%`, color: i % 2 ? dark : light }}>{f}</span>)}
+      </div>
     </div>
   );
 }
@@ -201,19 +202,29 @@ function badgeAt(square: string, orientation: Color): React.CSSProperties {
   return { left: `${Math.min(col * 12.5 + 8.6, 94)}%`, top: `${Math.max(row * 12.5 - 1.8, 0.4)}%` };
 }
 
-/** White's winning chances as a bar beside the board. */
+/** Winning chances as a thin bar under the board, my side on the left. */
 export function EvalBar({ score, orientation }: { score: Score | null; orientation: Color }) {
-  const white = score ? winChance(score, "w") : 50;
+  const mine = score ? winChance(score, orientation) : 50;
+  const [me, rival] = orientation === "w" ? ["bg-[#f5f1e9]", "bg-[#171614]"] : ["bg-[#171614]", "bg-[#f5f1e9]"];
   return (
-    <div
-      className="relative w-2.5 shrink-0 overflow-hidden rounded-sm bg-[#2b3346] ring-1 ring-line"
-      role="img"
-      aria-label={score ? `Evaluación ${scoreLabel(score)}` : "Sin evaluación"}
-    >
-      <div
-        className="absolute inset-0 bg-[#f4f6fb] transition-transform duration-200"
-        style={{ transformOrigin: orientation === "w" ? "bottom" : "top", transform: `scaleY(${white / 100})` }}
-      />
+    <div className={`relative mt-1.5 h-1.5 w-full overflow-hidden ring-1 ring-black/40 ${rival}`} role="img" aria-label={score ? `Evaluación ${scoreLabel(score)}` : "Sin evaluación"}>
+      <div className={`absolute inset-0 origin-left transition-transform duration-200 ${me}`} style={{ transform: `scaleX(${mine / 100})` }} />
+    </div>
+  );
+}
+
+/** A position to look at, without the weight of the interactive board. */
+export function MiniBoard({ fen, orientation = "w" }: { fen: string; orientation?: Color }) {
+  const settings = useSettings();
+  const theme = settings && settings.boardTheme in BOARD_THEMES ? settings.boardTheme : "wood";
+  const cells = [...fen.split(" ")[0].replaceAll("/", "").replace(/\d/g, (n) => ".".repeat(Number(n)))];
+  if (orientation === "b") cells.reverse();
+  return (
+    <div className="grid aspect-square w-full grid-cols-8 grid-rows-8 ring-1 ring-black/40" style={{ background: `url(${BASE}/boards/${theme}.webp) 0 0 / 100% 100%` }} aria-hidden="true">
+      {cells.map((c, i) => (c === "." ? <span key={i} /> : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={i} src={pieceUrl(settings?.pieceSet ?? "celtic", (c < "a" ? "w" : "b") + c.toUpperCase())} alt="" className="h-full w-full" />
+      )))}
     </div>
   );
 }

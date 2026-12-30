@@ -132,6 +132,10 @@ export interface Exercise {
   createdAt: number;
 }
 
+/** What counts as done when there is no mate to reach: `hold` keeps the draw
+ *  and `mini` stops after some moves to see how I stand. */
+export type Goal = { kind: "win" } | { kind: "hold"; moves: number } | { kind: "mini"; moves: number };
+
 /** My own continuation: a game played on against the engine, or a variation. */
 export interface Line {
   id: string;
@@ -151,7 +155,7 @@ export interface Line {
   rivalElo?: number;
   rivalName?: string;
   strict?: boolean;
-  goal?: { kind: "win" } | { kind: "hold"; moves: number };
+  goal?: Goal;
   createdAt: number;
   updatedAt: number;
 }

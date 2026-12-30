@@ -22,7 +22,7 @@ EloUp descarga tus partidas públicas de Chess.com, las analiza con Stockfish en
 - **Tipos de jugada:** de brillante a error grave, tuyas y del rival, con recuento y explicación.
 - **Coach:** reglas, no IA. Clasifica cada error según las opciones de ganar que cuesta y lo explica con las líneas del motor.
 - **Entrenar:** tus errores como ejercicios con repaso espaciado, más problemas de Lichess. Si fallas, te explica por qué, te deja rectificar y puedes seguir la partida hasta el final contra el motor.
-- **Academia:** doce aperturas, tácticas, mates con nombre, estrategia y finales. Stockfish comprueba todas las líneas en los tests.
+- **Academia:** curso de 67 lecciones con 37 aperturas, tácticas, mates con nombre, estrategia y finales. Cada apertura se juega con ayuda, de memoria y en una mini partida, y hay un buscador con más de 3000 variantes. Stockfish comprueba todas las líneas en los tests.
 - **Tablero:** cinco acabados, seis juegos de piezas y sonido.
 - **Todo se guarda:** las partidas contra el motor continúan donde las dejaste y tus variantes quedan junto a cada partida.
 - **Cuenta vinculada:** con la app abierta, tus partidas nuevas de Chess.com entran y se analizan solas.
@@ -39,6 +39,7 @@ corepack pnpm install
 corepack pnpm dev        # http://localhost:3000
 corepack pnpm test
 corepack pnpm build && corepack pnpm start
+corepack pnpm --filter @eloup/web test:ui   # recorre la app compilada con Chrome o Edge
 ```
 
 Cada push a `main` pasa los tests y publica la landing y la app en GitHub Pages.

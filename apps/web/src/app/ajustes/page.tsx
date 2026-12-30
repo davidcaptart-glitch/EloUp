@@ -31,7 +31,7 @@ export default function SettingsPage() {
         <h2>Tablero</h2>
         <div className="flex flex-wrap gap-2">
           {Object.entries(BOARD_THEMES).map(([id, t]) => (
-            <button key={id} aria-pressed={s.boardTheme === id} onClick={() => void saveSettings({ boardTheme: id })} className={`w-[5.5rem] rounded-lg p-1.5 text-sm font-medium ${s.boardTheme === id ? "bg-accent text-on-accent" : "bg-surface hover:bg-raised"}`}>
+            <button key={id} aria-pressed={s.boardTheme === id} onClick={() => void saveSettings({ boardTheme: id })} className={`w-[5.5rem] rounded p-1.5 text-sm font-medium ${s.boardTheme === id ? "bg-accent text-on-accent" : "bg-raised hover:bg-line"}`}>
               <span className="mb-1 block aspect-square rounded" style={{ background: `url(${BASE}/boards/${id}.webp) 0 0 / 400% 400%` }} aria-hidden="true" />
               {t.label}
             </button>
@@ -40,7 +40,7 @@ export default function SettingsPage() {
         <h3 className="pt-2 text-sm font-medium">Piezas</h3>
         <div className="flex flex-wrap gap-2">
           {Object.entries(PIECE_SETS).map(([id, label]) => (
-            <button key={id} aria-pressed={s.pieceSet === id} onClick={() => void saveSettings({ pieceSet: id })} className={`rounded-lg p-1.5 text-sm font-medium ${s.pieceSet === id ? "bg-accent text-on-accent" : "bg-surface hover:bg-raised"}`}>
+            <button key={id} aria-pressed={s.pieceSet === id} onClick={() => void saveSettings({ pieceSet: id })} className={`rounded p-1.5 text-sm font-medium ${s.pieceSet === id ? "bg-accent text-on-accent" : "bg-raised hover:bg-line"}`}>
               <span className="mb-1 flex rounded bg-[#c39a6b]" aria-hidden="true">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {["wN", "bQ"].map((p) => <img key={p} src={pieceUrl(id, p)} alt="" className="h-12 w-12" />)}
@@ -89,9 +89,9 @@ function Choice({ label, hint, value, options, onChange }: { label: string; hint
     <fieldset>
       <legend className="text-sm font-medium">{label}</legend>
       <p className="text-sm text-soft">{hint}</p>
-      <div className="mt-2 flex rounded-lg bg-raised p-1">
+      <div className="mt-2 flex rounded bg-raised">
         {options.map(([v, l]) => (
-          <button key={v} aria-pressed={v === value} onClick={() => onChange(v)} className={`min-h-10 flex-1 rounded-md px-2 text-sm font-medium ${v === value ? "bg-surface text-ink shadow-sm" : "text-soft hover:text-ink"}`}>{l}</button>
+          <button key={v} aria-pressed={v === value} onClick={() => onChange(v)} className={`min-h-11 flex-1 rounded px-2 text-sm font-medium ${v === value ? "bg-primary text-on-primary" : "text-soft hover:text-ink"}`}>{l}</button>
         ))}
       </div>
     </fieldset>

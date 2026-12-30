@@ -1,0 +1,184 @@
+// Opens the built app in a real browser, walks through every screen in five
+// phone sizes and plays a mini game. Fails on overflow, small buttons, low
+// contrast, console errors or a board that does not fit.
+//   corepack pnpm build && corepack pnpm test:ui [folder for screenshots]
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import { measure } from "./measure.mjs";
+
+const PORT = 4311;
+const BASE = `http://127.0.0.1:${PORT}`;
+const shots = process.argv[2];
+if (shots) mkdirSync(shots, { recursive: true });
+
+const SIZES = { "320": [320, 568], "360": [360, 640], "390": [390, 844], "430": [430, 932], apaisado: [844, 390], escritorio: [1280, 800] };
+
+// Invented accounts, real chess: well-known short games.
+const PLAYED = [
+  ["1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3#", "0-1"],
+  ["1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#", "1-0"],
+  ["1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5#", "1-0"],
+  ["1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5 6. Nxd5 Nxd5 7. Bxd8 Bb4+ 8. Qd2 Bxd2+ 9. Kxd2 Kxd8", "0-1"],
+  ["1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be2 e5 7. Nb3 Be7", "1/2-1/2"],
+  ["1. f3 e5 2. g4 Qh4#", "0-1"],
+];
+const now = Math.floor(Date.now() / 1000);
+const games = PLAYED.map(([moves, result], i) => {
+  const elo = 1480 + [0, 9, 18, 10, 11, 3][i];
+  return {
+    uuid: `demo-${i}`, url: `https://example.test/${i}`, rules: "chess", time_class: i === 4 ? "rapid" : "blitz", end_time: now - (PLAYED.length - i) * 86_400,
+    pgn: `[Event "Demo"]\n[White "tu_usuario"]\n[Black "rival_${i + 1}"]\n[Result "${result}"]\n[WhiteElo "${elo}"]\n[BlackElo "${1500 + i}"]\n[TimeControl "300"]\n\n${moves} ${result}`,
+  };
+});
+
+const problems = [];
+const fail = (where, what) => { problems.push(`${where}: ${what}`); console.log(`MAL  ${where}: ${what}`); };
+const pass = (what) => console.log(`OK   ${what}`);
+
+const server = spawn(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "../../scripts/serve.mjs"), String(PORT)], { stdio: ["ignore", "pipe", "inherit"] });
+await new Promise((ok, no) => { server.stdout.once("data", ok); server.once("exit", () => no(new Error("El servidor no arranca"))); });
+let browser;
+for (const channel of ["chrome", "msedge"]) browser ??= await chromium.launch({ channel }).catch(() => undefined);
+if (!browser) throw new Error("Hace falta Chrome o Edge");
+
+async function phone() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: "es-ES", colorScheme: "light", serviceWorkers: "block" });
+  await context.route("https://api.chess.com/**", (r) => r.fulfill({
+    headers: { "access-control-allow-origin": "*" },
+    json: r.request().url().endsWith("archives") ? { archives: ["https://api.chess.com/pub/player/tu_usuario/games/2026/12"] } : { games },
+  }));
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Service worker:") && fail(page.url(), m.text()));
+  page.on("pageerror", (e) => fail(page.url(), e.message));
+  return page;
+}
+const square = (page, s) => page.locator(`[data-square="${s}"]`).first().click();
+
+async function screens() {
+  const page = await phone();
+  await page.goto(BASE);
+  await page.waitForSelector("#user");
+  if (shots) await page.screenshot({ path: join(shots, "bienvenida.png") });
+  for (const m of [await page.evaluate(measure)]) for (const p of m) fail("bienvenida", p);
+  await page.fill("#user", "tu_usuario");
+  await page.click("form button");
+  await page.waitForSelector("text=Últimas partidas");
+  await page.waitForFunction((n) => document.querySelectorAll("main a[href*='/partida/']").length >= 5 && !document.body.innerText.includes("En cola") && (document.body.innerText.match(/\d+ %/g) ?? []).length >= n, 5, { timeout: 60_000 });
+  pass("descarga y analiza las partidas");
+  await page.waitForTimeout(500);
+  const elo = await page.locator("header.wood p.font-serif.num").first().innerText();
+  if (elo !== "1483") fail("Hoy", `Elo ${elo}`); else pass("Hoy enseña el Elo actual");
+
+  const list = {
+    hoy: "/", partidas: "/partidas/", partida: "/partida/?id=chesscom%3Ademo-3&jugada=11", entrenar: "/entrenar/", academia: "/academia/",
+    apertura: "/academia/?leccion=evans", final: "/academia/?leccion=torre", tactica: "/academia/?leccion=horquilla", todas: "/academia/?todas", coach: "/coach/", tablero: "/tablero/", ajustes: "/ajustes/", novedades: "/novedades/",
+  };
+  const id = await page.locator("main a[href*='/partida/?id=']").nth(2).getAttribute("href");
+  list.partida = `/${id.split("/").filter(Boolean).slice(-2).join("/").replace(/^.*partida/, "partida")}&jugada=11`.replace("//", "/");
+  for (const [name, path] of Object.entries(list)) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE + path);
+    await page.waitForSelector("h1", { state: "attached" });
+    await page.waitForTimeout(500);
+    for (const [size, [width, height]] of Object.entries(SIZES)) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(120);
+      for (const p of await page.evaluate(measure)) fail(`${name} ${size}`, p);
+      if (shots && ["320", "390", "apaisado", "escritorio"].includes(size)) await page.screenshot({ path: join(shots, `${name}-${size}.png`) });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.waitForTimeout(250);
+    for (const p of await page.evaluate(measure)) fail(`${name} oscuro`, p);
+    if (shots) await page.screenshot({ path: join(shots, `${name}-oscuro.png`) });
+    await page.emulateMedia({ colorScheme: "light" });
+  }
+  if (shots) {
+    await page.goto(`${BASE}/partidas/`);
+    await page.locator("main a[href*='/partida/?id=']").nth(5).click();
+    await page.waitForSelector("text=Resumen");
+    await page.goto(`${page.url()}&jugada=6`);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "error.png") });
+  }
+  pass(`${Object.keys(list).length} pantallas en ${Object.keys(SIZES).length} tamaños y en oscuro`);
+}
+
+/** The three steps of an opening: with arrows, from memory and on against the engine. */
+async function miniGame() {
+  const page = await phone();
+  const line = [["f1", "c4"], ["b2", "b4"], ["c2", "c3"], ["d2", "d4"], ["e1", "g1"]];
+  const mine = [["e2", "e4"], ["g1", "f3"], ...line];
+  await page.goto(`${BASE}/academia/?leccion=evans`);
+  for (const step of [1, 2]) {
+    await page.waitForSelector(`text=Paso ${step} de 3`);
+    if (step === 1) {
+      await page.waitForSelector("h2:has-text('Juega')");
+      await square(page, "a2"); await square(page, "a4");
+      await page.waitForSelector("text=Esa no. Sigue la flecha.");
+    }
+    for (const [i, [from, to]] of mine.entries()) {
+      await page.waitForSelector(step === 1 ? "h2:has-text('Juega')" : "h2:has-text('Te toca')");
+      await square(page, from); await square(page, to);
+      if (step === 1 && i === 3) { await page.waitForSelector("text=ofreces el peón"); await page.waitForTimeout(400); if (shots) await page.screenshot({ path: join(shots, "mini-1.png") }); }
+      await page.waitForFunction(() => !/Juega |Te toca/.test(document.querySelector("[aria-live=polite]").innerText));
+    }
+    await page.click(step === 1 ? "text=Ahora, de memoria" : "text=Jugar la mini partida");
+  }
+  pass("la teoría se juega con ayuda y de memoria");
+  await page.waitForSelector("text=Paso 3 de 3");
+  for (let i = 0; i < 8; i++) {
+    await page.waitForSelector("button:text-is('Pista')");
+    await page.click("button:text-is('Pista')");
+    await page.click("button:text-is('Ver la jugada')");
+    const from = /de ([a-h][1-8])/.exec(await page.evaluate(() => document.querySelector("[data-hint]")?.dataset.hint ?? ""))?.[1];
+    const text = await page.locator("p:has-text('La jugada es')").innerText();
+    const castle = /O-O(-O)?/.exec(text);
+    const target = castle ? (castle[1] ? "c1" : "g1") : text.match(/[a-h][1-8]/g).at(-1);
+    await square(page, from ?? (castle ? "e1" : "a1")); await square(page, target);
+    if (await page.locator("[role=dialog]").count()) await page.click("[aria-label=Dama]");
+    await page.waitForFunction(() => /mejor jugada|Buena|Vale|Sales|igualada|ganado/.test(document.querySelector("[aria-live=polite]").innerText));
+    if (await page.locator("text=Terminas con un").count()) break;
+  }
+  await page.waitForSelector("text=Terminas con un");
+  if (shots) await page.screenshot({ path: join(shots, "mini-3.png") });
+  await page.click("text=Seguir hasta el final");
+  await page.waitForSelector("button:text-is('Pista')");
+  pass("la mini partida termina a las 8 jugadas y se puede seguir");
+  await page.goto(`${BASE}/academia/`);
+  await page.waitForSelector("text=1 de 67 lecciones");
+  pass("la lección queda completada");
+
+  await page.goto(`${BASE}/academia/?todas`);
+  await page.fill("input[type=search]", "siciliana najdorf");
+  await page.click("main ul a");
+  await page.waitForSelector("h1:has-text('Najdorf')");
+  await page.waitForSelector("h2:has-text('Juega')");
+  pass("cualquier apertura del libro se juega en vivo");
+}
+
+/** A wrong answer is explained and can be taken back. */
+async function takeBack() {
+  const page = await phone();
+  await page.goto(`${BASE}/academia/?leccion=horquilla`);
+  await page.waitForSelector("text=Juegan blancas");
+  await square(page, "d5"); await square(page, "b4");
+  await page.waitForSelector("text=Rectificar");
+  await page.waitForTimeout(400);
+  if (shots) await page.screenshot({ path: join(shots, "rectificar.png") });
+  await page.click("text=Rectificar");
+  await square(page, "d5"); await square(page, "c7");
+  await page.waitForFunction(() => /correcto/.test(document.querySelector("[aria-live=polite]").innerText));
+  pass("un fallo se explica y se puede rectificar");
+}
+
+const results = await Promise.allSettled([screens(), miniGame(), takeBack()]);
+for (const r of results) if (r.status === "rejected") fail("recorrido", String(r.reason).slice(0, 500));
+await browser.close();
+server.kill();
+console.log(problems.length ? `\n${problems.length} problemas` : "\nTodo bien");
+process.exit(problems.length ? 1 : 0);

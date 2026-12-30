@@ -17,7 +17,7 @@ export default function EvalGraph({ moves, color, ply, onSeek }: { moves: MoveAn
   const current = moves[ply];
 
   return (
-    <div className="panel p-3">
+    <div>
       <div className="mb-1 flex justify-between text-sm text-soft">
         <span>Tus opciones de ganar</span>
         {current && <span className="num text-ink">{Math.round(winChance(current.after, color))} %</span>}

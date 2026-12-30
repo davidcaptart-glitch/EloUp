@@ -9,6 +9,7 @@ import EnginePanel from "@/components/EnginePanel";
 import { useEngineLines } from "@/components/hooks";
 import { lineState } from "@/components/Lines";
 import { BranchNotice, MoveControls } from "@/components/MoveControls";
+import Stage from "@/components/Stage";
 import { Empty, formatDate, Skeleton } from "@/components/ui";
 import { useExplorer, type MainMove } from "@/components/useExplorer";
 import { Chess } from "chess.js";
@@ -40,29 +41,25 @@ function Viewer({ line }: { line: Line }) {
   const live = useEngineLines(ex.fen, on);
   const orientation = (line.color === "w") !== flipped ? "w" : "b";
   return (
-    <div className="space-y-4">
-      <header>
-        <h1 className="truncate text-xl">{line.title}</h1>
-        <p className="num text-sm text-soft">{lineState(line)}{line.ending && `: ${line.ending.reason.toLowerCase()}`}, {formatDate(line.updatedAt)}</p>
-      </header>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-13rem))]">
-          <div className="flex gap-1.5">
-            {on && <EvalBar score={live.lines[0] ?? null} orientation={orientation} />}
-            <Board fen={ex.fen} orientation={orientation} lastMove={ex.last} onMove={ex.move} />
-          </div>
-          <MoveControls ex={ex} total={main.length} onFlip={() => setFlipped(!flipped)} />
-        </div>
-        <div className="space-y-3">
+    <Stage
+      title={line.title}
+      back={{ href: "/partidas/?ver=guardadas", label: "Guardadas" }}
+      board={
+        <>
+          <Board fen={ex.fen} orientation={orientation} lastMove={ex.last} onMove={ex.move} />
+          {on && <EvalBar score={live.lines[0] ?? null} orientation={orientation} />}
+        </>
+      }
+      controls={<MoveControls ex={ex} total={main.length} onFlip={() => setFlipped(!flipped)} />}
+    >
+          <p className="num text-sm text-soft">{lineState(line)}{line.ending && `: ${line.ending.reason.toLowerCase()}`}, {formatDate(line.updatedAt)}</p>
           <BranchNotice ex={ex} />
           <div className="flex flex-wrap gap-2">
             {isOpen(line) && <Link className="btn-primary flex-1" href={resumeHref(line)}>Seguir jugando</Link>}
             <Link className="btn-plain" href={`${resumeHref(line)}&otra=1`}>Jugar otra vez</Link>
           </div>
           <EnginePanel fen={ex.fen} on={on} onToggle={() => setOn(!on)} live={live} onPlay={ex.move} />
-        </div>
-      </div>
-    </div>
+    </Stage>
   );
 }
 

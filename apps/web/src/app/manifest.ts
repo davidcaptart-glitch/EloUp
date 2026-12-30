@@ -14,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // The landing page sits one level up and must be able to install the app.
     scope: `${BASE.replace(/\/app$/, "")}/`,
     display: "standalone",
-    background_color: "#2952d6",
-    theme_color: "#0d121f",
+    background_color: "#422817",
+    theme_color: "#422817",
     categories: ["games", "education"],
     icons: [
       { src: `${BASE}/icons/icon-192.png`, sizes: "192x192", type: "image/png" },

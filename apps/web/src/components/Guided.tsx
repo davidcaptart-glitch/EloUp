@@ -10,10 +10,11 @@ import { saveLine, toMove } from "@/lib/lines";
 import { LESSONS } from "@/lib/lessons";
 import { INACCURACY_LOSS, winChance } from "@/lib/score";
 import { playSound } from "@/lib/sound";
-import type { Color, Exercise, Line, Score } from "@/lib/types";
+import type { Color, Exercise, Goal, Line, Score } from "@/lib/types";
 import Board, { EvalBar, type BoardArrow } from "./Board";
 import { useSettings } from "./hooks";
 import { Icon } from "./icons";
+import Stage from "./Stage";
 import { ErrorNote } from "./ui";
 
 /** One engine for a whole session, started on first use. */
@@ -27,10 +28,11 @@ export function useGuide(): () => Guide {
   return useCallback(() => (guide.current ??= new Guide((engine.current ??= new Engine()))), []);
 }
 
-/** What counts as done when there is no mate to reach. */
-export type Goal = { kind: "win" } | { kind: "hold"; moves: number };
-
 interface Props {
+  /** Heading over the board, with a short note beside it. */
+  title: string;
+  note?: string;
+  back?: { href: string; label: string };
   start: string;
   /** My side; by default, the one to move. */
   color?: Color;
@@ -53,13 +55,15 @@ interface Props {
   onEnd?: (ending: Ending) => void;
   /** Buttons for when this position is finished. */
   footer: React.ReactNode;
+  /** Theory and the like, below everything else. */
+  children?: React.ReactNode;
 }
 
 const WON = 60;
 
 type Phase = "move" | "judging" | "fix" | "solved" | "rival" | "end";
 
-export default function Guided({ start, color: mine, record, resume, exercise: ex, guide, rivalElo = 1500, rivalName, strict, goal = { kind: "win" }, intro, onAnswer, onEnd, footer }: Props) {
+export default function Guided({ title, note, back, start, color: mine, record, resume, exercise: ex, guide, rivalElo = 1500, rivalName, strict, goal = { kind: "win" }, intro, onAnswer, onEnd, footer, children }: Props) {
   const color = mine ?? turnOf(start);
   const settings = useSettings();
   const elo = strict ? MAX_ELO : settings?.rivalElo || rivalElo;
@@ -77,6 +81,8 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
   const [fixed, setFixed] = useState(resume?.fixed ?? 0);
   const [score, setScore] = useState<Score | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** A mini game that goes on to the end. */
+  const [long, setLong] = useState(goal.kind !== "mini");
   const answered = useRef(false);
   /** Bumped whenever pending engine work stops being relevant. */
   const turn = useRef(0);
@@ -90,7 +96,7 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
   useEffect(() => {
     if (!worthSaving) return;
     const run = file.current;
-    const line = { ...record, kind: "play" as const, fen: start, color, moves, ending, fixed, rivalElo, rivalName, strict, goal };
+    const line = { ...record, kind: "play" as const, fen: start, color, moves, ending, fixed, rivalElo, rivalName, strict, goal: goal.kind === "mini" && long ? { kind: "win" as const } : goal };
     run.writes = run.writes.then(async () => void (run.id = await saveLine(line, run.id))).catch((e) => setError(`No se pudo guardar la partida: ${message(e)}`));
     // The rest is fixed for the whole game.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,6 +139,23 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
       return true;
     }
     return !!e;
+  }
+
+  /** Stop a mini game after my last move and say how I stand. */
+  function closeMini(line: string[], after: Score): boolean {
+    if (goal.kind !== "mini" || long) return false;
+    const mine = Math.floor((line.length + (turnOf(start) === color ? 1 : 0)) / 2);
+    if (mine < goal.moves) return false;
+    const chance = Math.round(winChance(after, color));
+    finish({ result: chance >= WON ? "win" : chance <= 100 - WON ? "loss" : "draw", reason: `Terminas con un ${chance} % de opciones de ganar` });
+    return true;
+  }
+
+  function playToTheEnd() {
+    setLong(true);
+    setEnding(null);
+    setPraise(null);
+    void rival(moves);
   }
 
   async function rival(line: string[]) {
@@ -203,7 +226,7 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
       else {
         setAdvice(null);
         setPraise(j.isBest ? "La mejor jugada." : j.severity === "inaccuracy" ? `Vale, pero había algo más preciso. ${j.solution ?? ""}` : "Buena jugada.");
-        if (!settle(line)) void rival(line);
+        if (!settle(line) && !closeMini(line, j.after)) void rival(line);
       }
     }, (e) => {
       if (id !== turn.current) return;
@@ -228,10 +251,11 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
 
   /** Accept the bad move and live with it. */
   function keep() {
+    const after = verdict!.after;
     setVerdict(null);
     setAdvice(null);
     setPraise(null);
-    if (!settle(moves)) void rival(moves);
+    if (!settle(moves) && !closeMini(moves, after)) void rival(moves);
   }
 
   /** Start over. The finished game stays saved and this one gets its own record. */
@@ -240,6 +264,7 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
     file.current = { writes: Promise.resolve() };
     setMoves([]);
     setStage(ex ? "solve" : "play");
+    setLong(goal.kind !== "mini");
     setEnding(null);
     setAdvice(null);
     setPraise(null);
@@ -285,16 +310,19 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
   const lastSan = last && beforeLast !== fen ? figurine(lineToSan(beforeLast, [last])[0] ?? "") : "";
   const hinted = hint && chess.get(hint.uci.slice(0, 2) as "a1");
 
+  const mini = goal.kind === "mini" && !long;
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-16rem))] lg:max-w-[min(100%,calc(100dvh-9rem))]">
-        <div className="flex gap-1.5">
-          {stage === "play" && <EvalBar score={score} orientation={color} />}
+    <Stage
+      title={title}
+      note={note}
+      back={back}
+      board={
+        <>
           <Board fen={fen} orientation={color} lastMove={last} arrows={arrows} hint={phase === "move" ? hint?.uci.slice(0, 2) : null} onMove={phase === "move" ? onMove : undefined} tone={tone} />
-        </div>
-      </div>
-
-      <div className="space-y-3">
+          {stage === "play" && <EvalBar score={score} orientation={color} />}
+        </>
+      }
+    >
         <div className="flex min-h-11 flex-wrap gap-2">
           {phase === "fix" && (
             <>
@@ -306,6 +334,7 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
           {phase === "move" && stage === "solve" && <button className="btn-plain" onClick={reveal}>Ver solución</button>}
           {phase === "rival" && error && <button className="btn-primary" onClick={() => void rival(moves)}>Reintentar</button>}
           {phase === "solved" && <button className="btn-primary flex-1" onClick={goOn} autoFocus>Seguir la partida</button>}
+          {phase === "end" && mini && !chess.isGameOver() && <button className="btn-primary basis-full" onClick={playToTheEnd} autoFocus>Seguir hasta el final</button>}
           {phase === "end" && <button className="btn-plain" onClick={again}>Repetir</button>}
           {(phase === "solved" || phase === "end" || stage === "play") && footer}
         </div>
@@ -314,11 +343,11 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
             <>
               <h2>{praise ?? (advice ? "Prueba otra vez" : `Juegan ${color === "w" ? "blancas" : "negras"}`)}</h2>
               {advice ? (
-                <p className="rounded-lg bg-accent/10 px-4 py-3 text-sm"><span className="font-semibold">Consejo: </span>{advice.advice}</p>
+                <p><span className="font-semibold">Consejo: </span>{advice.advice}</p>
               ) : !moves.length ? (
                 <p className="text-sm text-soft">{intro ?? (ex?.source === "own" ? "Aquí fallaste en una partida. Busca algo mejor." : "Encuentra la mejor jugada.")}</p>
               ) : null}
-              {hint && hinted && <p className="text-sm">{hint.level === 1 ? `Mueve ${PIECE[hinted.type]} de ${hint.uci.slice(0, 2)}.` : `La jugada es ${figurine(lineToSan(fen, [hint.uci])[0] ?? "")}.`}</p>}
+              {hint && hinted && <p className="text-sm" data-hint={`de ${hint.uci.slice(0, 2)}`}>{hint.level === 1 ? `Mueve ${PIECE[hinted.type]} de ${hint.uci.slice(0, 2)}.` : `La jugada es ${figurine(lineToSan(fen, [hint.uci])[0] ?? "")}.`}</p>}
             </>
           )}
           {phase === "judging" && <h2>Mirando tu jugada…</h2>}
@@ -329,14 +358,14 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
             </>
           )}
           {phase === "fix" && verdict && (
-            <section className="panel space-y-2 p-4">
-              <h2 className="flex items-center gap-2 text-blunder"><Icon name="cross" /> {lastSan} no es buena</h2>
+            <section className="space-y-2">
+              <h2 className="flex items-center gap-2 text-[1.3125rem] text-blunder"><Icon name="cross" /> {lastSan} no es buena</h2>
               {ex?.played === last && moves.length === 1 && <p className="text-sm">Es lo mismo que jugaste en la partida.</p>}
               <p className="text-sm">{verdict.problem}</p>
               {verdict.loss >= INACCURACY_LOSS && (
                 <p className="num text-sm text-soft">Tus opciones: {Math.round(winChance(verdict.before, color))} % → {Math.round(winChance(verdict.after, color))} %.</p>
               )}
-              <p className="rounded-lg bg-accent/10 px-4 py-3 text-sm"><span className="font-semibold">Consejo: </span>{verdict.advice}</p>
+              <p className="border-t border-line pt-3"><span className="font-semibold">Consejo: </span>{verdict.advice}</p>
             </section>
           )}
           {phase === "solved" && ex && (
@@ -346,13 +375,13 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
               </h2>
               {!revealed && moves.length === 1 && last !== ex.solution[0] && <p className="text-sm text-soft">También vale. La primera opción del motor era {figurine(lineToSan(ex.fen, ex.solution, 1)[0] ?? "")}.</p>}
               {ex.played && <p className="text-sm text-soft">En la partida jugaste {figurine(lineToSan(ex.fen, [ex.played])[0] ?? "")}.</p>}
-              <p className="rounded-lg bg-accent/10 px-4 py-3 text-sm"><span className="font-semibold">{lesson!.name}. </span>{lesson!.trick}</p>
+              <p className="border-t border-line pt-3"><span className="font-semibold">{lesson!.name}. </span>{lesson!.trick}</p>
             </>
           )}
           {phase === "end" && ending && (
-            <section className="panel p-4">
-              <h2 className={ending.result === "loss" ? "text-blunder" : ending.result === "win" || goal.kind === "hold" ? "text-good" : ""}>
-                {ending.result === "win" ? "¡Has ganado!" : ending.result === "loss" ? "Has perdido" : goal.kind === "hold" ? "¡Conseguido!" : "Tablas"}
+            <section>
+              <h2 className={`text-[1.3125rem] ${ending.result === "loss" ? "text-blunder" : ending.result === "win" || goal.kind === "hold" ? "text-good" : ""}`}>
+                {mini && !chess.isGameOver() ? (ending.result === "win" ? "Sales mejor" : ending.result === "loss" ? "Sales peor" : "Posición igualada") : ending.result === "win" ? "¡Has ganado!" : ending.result === "loss" ? "Has perdido" : goal.kind === "hold" ? "¡Conseguido!" : "Tablas"}
               </h2>
               <p className="mt-1 text-sm">{ending.reason}.</p>
               <p className="mt-1 text-sm text-soft">{fixed ? `Has rectificado ${fixed} ${fixed === 1 ? "jugada" : "jugadas"} por el camino.` : "Sin rectificar ninguna jugada."}</p>
@@ -367,8 +396,8 @@ export default function Guided({ start, color: mine, record, resume, exercise: e
             {strict ? "El rival juega a su máximo nivel." : elo >= MAX_ELO ? "El motor juega a su máximo nivel." : rivalName && !settings?.rivalElo ? `El motor juega por ${rivalName}, a un nivel parecido.` : `El motor juega a un nivel aproximado de ${elo}.`} Si fallas, te aviso y puedes rectificar. La partida se guarda sola.
           </p>
         )}
-      </div>
-    </div>
+        {children}
+    </Stage>
   );
 }
 

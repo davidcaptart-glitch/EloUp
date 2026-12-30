@@ -35,6 +35,15 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - `watchAccount` consulta Chess.com al abrir, al volver, al recuperar la conexión y cada minuto con la app a la vista. Se vincula por nombre de usuario: los datos son públicos y no hace falta contraseña.
 - `lib/changelog.json` explica cada versión y se ve en `/novedades/`. Un test obliga a que coincida con `package.json`. Cada versión publicada lleva su etiqueta de git.
 
+## Cuarta entrega (0.4.0)
+
+- Diseño del concepto 3. Los colores son variables en `globals.css` y `Stage` coloca el tablero en todas las pantallas. Ver el [informe visual](auditoria/ELOUP_VISUAL_QA.md).
+- `lib/famous.ts` añade 25 aperturas. Cada una se juega con flechas, de memoria y en una mini partida de 8 jugadas.
+- `COURSE` ordena las 67 lecciones en cinco etapas. El buscador cubre todo el libro de aperturas; `spanish()` traduce solo lo que se muestra.
+- `lib/rating.ts` calcula el Elo de Hoy a partir de las partidas guardadas.
+- `tests/ui` recorre la app compilada en un navegador.
+- Siguiente paso, por aprobar: [Academia y conceptos](ELOUP_ACADEMIA_Y_CONCEPTOS.md), sin IA.
+
 ## Problemas de la auditoría resueltos
 
 Meses perdidos al sincronizar (A2), ejercicios irresolubles (A3), versión vulnerable de Next (A4), errores del rival en mis ejercicios (B1), mates y umbrales (B2, B3), intentos fallidos sin registrar (B6), cola perdida al reiniciar (B7), posiciones ilegales (B8), claves y CORS (B9, B10), historial (C2), PGN original (C3), mates ocultos (C8) y variantes (C9). El resto pertenecía a la API retirada.

@@ -32,14 +32,13 @@ export default function Session({ exercises, title, onAgain }: { exercises: Exer
     );
   }
   return (
-    <div className="space-y-3">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="truncate text-xl">{title}</h1>
-        <p className="num shrink-0 text-sm text-soft">{index + 1} de {exercises.length}</p>
-      </header>
+    <div>
       {error && <ErrorNote>{error}</ErrorNote>}
       <Guided
         key={ex.id}
+        title={title}
+        note={`${index + 1} de ${exercises.length}`}
+        back={{ href: "/entrenar/", label: "Entrenar" }}
         start={ex.fen}
         exercise={ex}
         guide={guide}

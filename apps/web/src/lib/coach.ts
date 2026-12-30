@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 import { figurine, lineToSan, moveNumber, play } from "./chess";
 import { LESSONS } from "./lessons";
-import { family } from "./openings";
+import { family, spanish } from "./openings";
 import { parseTimeControl } from "./pgn";
 import { moveAccuracy, winChance } from "./score";
 import type { Analysis, Attempt, Color, Game, MoveAnalysis, Phase, ThemeId } from "./types";
@@ -365,7 +365,7 @@ export function planToday(input: { due: number; pending: number; lastLoss: Game 
     tasks.push({
       id: "review",
       title: `Repasa tu derrota contra ${opponentOf(input.lastLoss)}`,
-      detail: input.lastLoss.opening ?? "Mira dónde cambió la partida",
+      detail: (input.lastLoss.opening && spanish(input.lastLoss.opening)) ?? "Mira dónde cambió la partida",
       href: `/partida/?id=${encodeURIComponent(input.lastLoss.id)}`,
     });
   }

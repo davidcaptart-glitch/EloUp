@@ -5,6 +5,7 @@ import Board, { EvalBar } from "@/components/Board";
 import EnginePanel from "@/components/EnginePanel";
 import { useEngineLines } from "@/components/hooks";
 import { BranchNotice, MoveControls } from "@/components/MoveControls";
+import Stage from "@/components/Stage";
 import { ErrorNote } from "@/components/ui";
 import { useExplorer, type MainMove } from "@/components/useExplorer";
 import { assertPlayable, movesOf } from "@/lib/chess";
@@ -39,8 +40,6 @@ export default function FreeBoard() {
     }
   }
   return (
-    <div className="space-y-4">
-      <h1>Tablero</h1>
       <Lab key={setup.key} setup={setup}>
         <form onSubmit={load} className="panel space-y-2 p-4">
           <label className="block text-sm font-semibold" htmlFor="setup">Cargar posición (FEN) o partida (PGN)</label>
@@ -52,7 +51,6 @@ export default function FreeBoard() {
           </div>
         </form>
       </Lab>
-    </div>
   );
 }
 
@@ -64,20 +62,21 @@ function Lab({ setup, children }: { setup: Setup; children: React.ReactNode }) {
   const arrows = useMemo(() => (live.lines[0]?.pv[0] ? [{ uci: live.lines[0].pv[0], kind: "engine" as const }] : []), [live.lines]);
   const orientation = flipped ? "b" : "w";
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-11rem))]">
-        <div className="flex gap-1.5">
-          <EvalBar score={live.lines[0] ?? null} orientation={orientation} />
+    <Stage
+      title="Tablero"
+      back={{ href: "/partidas/", label: "Partidas" }}
+      board={
+        <>
           <Board fen={ex.fen} orientation={orientation} lastMove={ex.last} arrows={arrows} onMove={ex.move} />
-        </div>
-        <MoveControls ex={ex} total={setup.main.length} onFlip={() => setFlipped(!flipped)} />
-      </div>
-      <div className="space-y-3">
+          <EvalBar score={live.lines[0] ?? null} orientation={orientation} />
+        </>
+      }
+      controls={<MoveControls ex={ex} total={setup.main.length} onFlip={() => setFlipped(!flipped)} />}
+    >
         <BranchNotice ex={ex} />
         <EnginePanel fen={ex.fen} on={on} onToggle={() => setOn(!on)} live={live} onPlay={ex.move} />
         <p className="break-all px-1 font-mono text-xs text-soft">{ex.fen}</p>
         {children}
-      </div>
-    </div>
+    </Stage>
   );
 }

@@ -1,3 +1,4 @@
+import { FAMOUS } from "./famous";
 import type { Color, ThemeId } from "./types";
 
 // Theory. Every line and every position is checked by the engine in
@@ -312,6 +313,7 @@ export const OPENINGS: OpeningLesson[] = [
     ],
     plan: ["Desarrolla ...Cbd7 y prepara ...c5 o ...e5.", "Si juega e4, retira el alfil a g6 y presiona ese peón.", "La casilla b4 es tuya para siempre."],
   },
+  ...FAMOUS,
 ];
 
 export const MOTIFS: MotifLesson[] = [
@@ -350,6 +352,18 @@ export const MOTIFS: MotifLesson[] = [
     what: "Si una pieza sostiene toda la defensa, captúrala o échala y lo que protegía se cae.",
     steps: ["Pregunta qué impide tu amenaza.", "Elimina justo esa pieza."],
     fen: "r1b2rk1/pp3ppp/2n2n2/q5B1/8/2PQ4/PPB2PPP/R4RK1 w - - 0 1", line: ["Bxf6"], task: "Solo el caballo de f6 evita el mate en h7.",
+  },
+  {
+    kind: "motif", id: "al-paso", name: "Captura al paso", group: "tactics", theme: "discovered",
+    what: "Un peón rival avanza dos casillas y cae al lado del tuyo: puedes capturarlo como si hubiera avanzado una. Solo vale en la jugada siguiente.",
+    steps: ["Mira si el último avance fue de dos casillas y ha quedado junto a tu peón.", "Captura en diagonal, en la casilla que se saltó.", "Aquí, además, se abre la columna de tu torre."],
+    fen: "4k3/2q2ppp/8/3pP3/8/8/5PPP/4R1K1 w - d6 0 1", line: ["exd6+"], task: "El negro acaba de jugar d5. Captura al paso con doble amenaza.",
+  },
+  {
+    kind: "motif", id: "coronacion-menor", name: "Coronar un caballo", group: "tactics", theme: "fork",
+    what: "Un peón que llega al final no tiene por qué ser dama. A veces un caballo da jaque y ataca a otra pieza a la vez.",
+    steps: ["Antes de pedir dama, mira qué haría un caballo en esa casilla.", "Busca el salto que da jaque."],
+    fen: "8/2P1k3/1q6/8/8/8/6PP/7K w - - 0 1", line: ["c8=N+"], task: "Corona con doble ataque.",
   },
   {
     kind: "motif", id: "pasillo", name: "Mate del pasillo", group: "mates", theme: "back_rank",
@@ -489,6 +503,17 @@ export const PLAYS: PlayLesson[] = [
 ];
 
 export const LESSON_LIST: AcademyLesson[] = [...OPENINGS, ...MOTIFS, ...PLAYS];
+
+/** All the theory in the order it is best learnt, mixing openings, tactics,
+ *  mates and endings. Every lesson is in exactly one stage (there is a test). */
+export const COURSE: { name: string; ids: string[] }[] = [
+  { name: "Lo primero", ids: ["dos-torres", "dama", "pasillo", "pastor", "horquilla", "italiana", "al-paso", "clavada", "torre", "cuadrado", "londres", "enfilada"] },
+  { name: "Tu repertorio", ids: ["espanola", "descubierta", "siciliana", "rey-sexta", "gambito-dama", "defensor", "francesa", "oposicion", "caro-kann", "legal", "escandinava", "columna-abierta", "escocesa", "coronacion-menor", "cuatro-caballos"] },
+  { name: "Atacar con nombre", ids: ["dos-caballos", "opera", "gambito-rey", "jaque-doble", "evans", "coz", "vienesa", "anastasia", "danes", "arabe", "morra", "boden", "budapest", "peon-pasado", "trompowsky"] },
+  { name: "Defensas y planes", ids: ["petrov", "philidor-defensa", "peon-aislado", "alapin", "eslava", "puesto-avanzado", "qga", "nimzoindia", "philidor", "india-rey", "lucena", "pirc", "alekhine", "holandesa"] },
+  { name: "Nivel de club", ids: ["dragon", "dos-alfiles", "catalana", "grunfeld", "inglesa", "semieslava", "reti", "india-dama", "benoni", "benko", "alfil-caballo"] },
+];
+export const COURSE_IDS = COURSE.flatMap((s) => s.ids);
 
 /** Words every player needs. */
 export const GLOSSARY: [term: string, meaning: string][] = [

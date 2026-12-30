@@ -14,8 +14,18 @@ export function syncLabel(p: SyncProgress | null): string {
   return p?.total ? `Mes ${Math.min(p.done + 1, p.total)} de ${p.total}, ${p.inserted} partidas nuevas` : "Conectando con Chess.com";
 }
 
-export default function SyncButton({ username, full }: { username: string; full?: boolean }) {
+export default function SyncButton({ username, full, compact }: { username: string; full?: boolean; compact?: boolean }) {
   const { running, progress, error, message } = useSync();
+  if (compact) {
+    return (
+      <div className="flex items-center gap-1">
+        <p className="num max-w-44 text-right text-sm leading-tight text-wood-soft" role="status">{running ? syncLabel(progress) : error ? "No se pudo sincronizar" : message}</p>
+        <button className="btn min-w-11 px-0 hover:bg-white/10" disabled={running} onClick={() => void startSync(username)} aria-label="Sincronizar" title={error ?? undefined}>
+          <Icon name="sync" className={`h-5 w-5 ${running ? "animate-spin" : ""}`} />
+        </button>
+      </div>
+    );
+  }
   return (
     <div>
       <button className="btn-plain" disabled={running} onClick={() => void startSync(username, { full })}>

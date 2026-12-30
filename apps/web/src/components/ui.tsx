@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { opponentOf } from "@/lib/coach";
+import { spanish } from "@/lib/openings";
 import type { Game, Outcome, Severity } from "@/lib/types";
 
 export const TIME_CLASS: Record<string, string> = {
@@ -21,18 +22,20 @@ export function formatDate(ms: number, year = true): string {
 /** The score as written on a scoresheet: 1, ½ or 0. */
 export function Result({ outcome }: { outcome: Outcome | null }) {
   const view = {
-    win: { mark: "1", label: "Victoria", style: "bg-good text-surface" },
-    draw: { mark: "½", label: "Tablas", style: "bg-raised text-ink" },
-    loss: { mark: "0", label: "Derrota", style: "bg-blunder text-surface" },
+    win: { mark: "1", label: "Victoria", style: "text-good" },
+    draw: { mark: "½", label: "Tablas", style: "text-soft" },
+    loss: { mark: "0", label: "Derrota", style: "text-blunder" },
   };
-  const v = outcome ? view[outcome] : { mark: "–", label: "Sin resultado", style: "bg-raised text-soft" };
+  const v = outcome ? view[outcome] : { mark: "–", label: "Sin resultado", style: "text-soft" };
   return (
-    <span className={`num grid h-7 w-7 shrink-0 place-items-center rounded text-sm font-bold ${v.style}`} title={v.label}>
+    <span className={`num grid h-8 w-6 shrink-0 place-items-center font-serif text-xl font-semibold ${v.style}`} title={v.label}>
       <span aria-hidden="true">{v.mark}</span>
       <span className="sr-only">{v.label}</span>
     </span>
   );
 }
+
+const errors = (n: number) => (n ? `${n} ${n === 1 ? "error" : "errores"}` : "sin errores");
 
 export function GameRow({ game }: { game: Game }) {
   const s = game.summary;
@@ -47,14 +50,14 @@ export function GameRow({ game }: { game: Game }) {
         </span>
         <span className="block truncate text-sm text-soft">
           {formatDate(game.playedAt, false)}, {(TIME_CLASS[game.timeClass] ?? game.timeClass).toLowerCase()}
-          {game.opening && `, ${game.opening}`}
+          {game.opening && `, ${spanish(game.opening)}`}
         </span>
       </span>
       <span className="shrink-0 text-right text-sm">
         {s ? (
           <>
             <span className="num block font-semibold">{Math.round(s.accuracy)} %</span>
-            <span className="num block text-soft">{s.blunders + s.mistakes ? `${s.blunders + s.mistakes} err.` : "limpia"}</span>
+            <span className="num block text-soft">{errors(s.blunders + s.mistakes)}</span>
           </>
         ) : (
           <span className={game.status === "error" ? "text-blunder" : "text-soft"}>
@@ -67,13 +70,13 @@ export function GameRow({ game }: { game: Game }) {
 }
 
 export function Skeleton({ className = "h-40" }: { className?: string }) {
-  return <div className={`panel animate-pulse ${className}`} aria-label="Cargando" role="status" />;
+  return <div className={`animate-pulse rounded bg-raised/60 ${className}`} aria-label="Cargando" role="status" />;
 }
 
 export function Empty({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="panel px-5 py-8">
-      <p className="font-semibold">{title}</p>
+    <div className="panel px-4 py-8">
+      <p className="font-serif text-lg font-semibold">{title}</p>
       <div className="mt-1 max-w-prose text-soft">{children}</div>
     </div>
   );
@@ -81,7 +84,7 @@ export function Empty({ title, children }: { title: string; children: React.Reac
 
 export function ErrorNote({ children }: { children: React.ReactNode }) {
   return (
-    <p role="alert" className="rounded-lg bg-blunder/10 px-4 py-3 text-sm text-blunder">
+    <p role="alert" className="rounded bg-blunder/10 px-4 py-3 text-sm text-blunder">
       {children}
     </p>
   );

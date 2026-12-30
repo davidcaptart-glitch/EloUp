@@ -6,10 +6,11 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useMemo, useState } from "react";
 import { LineRow } from "@/components/Lines";
 import { linesOf } from "@/lib/lines";
+import { QueueStrip } from "@/components/Shell";
 import { useSettings } from "@/components/hooks";
 import { Empty, ErrorNote, GameRow, Skeleton, TIME_CLASS } from "@/components/ui";
 import { db } from "@/lib/db";
-import { family, loadBook } from "@/lib/openings";
+import { family, loadBook, spanish } from "@/lib/openings";
 import { parseImport } from "@/lib/pgn";
 import { enqueue } from "@/lib/queue";
 import { insertNew } from "@/lib/sync";
@@ -28,9 +29,9 @@ function Views() {
   const saved = useSearchParams().get("ver") === "guardadas";
   return (
     <div className="space-y-4">
-      <nav aria-label="Tipo de partidas" className="flex rounded-lg bg-raised p-1">
+      <nav aria-label="Tipo de partidas" className="flex border-b border-line">
         {Object.entries(VIEWS).map(([key, label]) => (
-          <Link key={key} href={key ? `/partidas/?ver=${key}` : "/partidas/"} replace scroll={false} aria-current={saved === !!key ? "page" : undefined} className={`grid min-h-11 flex-1 place-items-center rounded-md px-2 text-sm font-medium ${saved === !!key ? "bg-surface text-ink shadow-sm" : "text-soft hover:text-ink"}`}>{label}</Link>
+          <Link key={key} href={key ? `/partidas/?ver=${key}` : "/partidas/"} replace scroll={false} aria-current={saved === !!key ? "page" : undefined} className="tab -mb-px">{label}</Link>
         ))}
       </nav>
       {saved ? <SavedLines /> : <Games />}
@@ -107,17 +108,18 @@ function Games() {
           <button className="btn-plain" onClick={() => setImporting(!importing)} aria-expanded={importing}>Importar PGN</button>
         </div>
       </header>
+      <QueueStrip />
       {importing && <Import player={settings.username} onDone={() => setImporting(false)} />}
 
-      <div className="space-y-3">
+      <div className="space-y-1">
         <input className="field" type="search" placeholder="Buscar rival" aria-label="Buscar rival" value={filters.opponent} onChange={(e) => set({ opponent: e.target.value })} />
         <details className="group">
-          <summary className="btn cursor-pointer list-none px-0 text-accent [&::-webkit-details-marker]:hidden">Más filtros</summary>
+          <summary className="fold text-sm font-semibold text-accent">Más filtros</summary>
           <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4">
             {select("outcome", "Resultado", [["win", "Victorias"], ["loss", "Derrotas"], ["draw", "Tablas"]])}
             {select("color", "Color", [["w", "Con blancas"], ["b", "Con negras"]])}
             {select("timeClass", "Ritmo", options.times.map(([v, n]) => [v, `${TIME_CLASS[v] ?? v} (${n})`]))}
-            {select("opening", "Apertura", options.openings.map(([v, n]) => [v, `${v} (${n})`]))}
+            {select("opening", "Apertura", options.openings.map(([v, n]) => [v, `${spanish(v)} (${n})`]))}
             {select("state", "Análisis", [["done", "Analizadas"], ["new", "Sin analizar"], ["error", "Con fallo"]])}
             <label className="block text-sm"><span className="mb-1 block text-soft">Desde</span><input type="date" className="field" value={filters.from} onChange={(e) => set({ from: e.target.value })} /></label>
             <label className="block text-sm"><span className="mb-1 block text-soft">Hasta</span><input type="date" className="field" value={filters.to} onChange={(e) => set({ to: e.target.value })} /></label>
@@ -125,10 +127,10 @@ function Games() {
         </details>
       </div>
 
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm">
+      <div className="!mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="num text-soft">
           {found.length} {found.length === 1 ? "partida" : "partidas"}
-          {filtered && <button className="ml-3 py-2 text-accent" onClick={() => set(EMPTY_FILTERS)}>Quitar filtros</button>}
+          {filtered && <button className="ml-3 min-h-11 text-accent" onClick={() => set(EMPTY_FILTERS)}>Quitar filtros</button>}
         </p>
         {todo.length > 0 && (
           <button className="btn-plain" onClick={() => void enqueue(todo.map((g) => g.id))}>

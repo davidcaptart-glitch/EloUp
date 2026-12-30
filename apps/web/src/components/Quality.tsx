@@ -21,7 +21,7 @@ export function QualityTable({ grades, me, ply, onSeek }: { grades: Quality[]; m
   };
   const cell = (q: Quality, color: Color, n = 0) => (
     <button
-      className="num min-h-10 w-14 rounded-md font-semibold hover:bg-raised disabled:font-normal disabled:text-soft disabled:hover:bg-transparent"
+      className="num min-h-11 w-14 rounded font-semibold hover:bg-raised disabled:font-normal disabled:text-soft disabled:hover:bg-transparent"
       disabled={!n}
       onClick={() => next(q, color)}
       aria-label={`${QUALITY[q].plural}, ${color === me ? "tuyas" : "del rival"}: ${n}`}
@@ -30,7 +30,7 @@ export function QualityTable({ grades, me, ply, onSeek }: { grades: Quality[]; m
     </button>
   );
   return (
-    <section className="panel p-4">
+    <section>
       <div className="flex items-center text-sm">
         <h2 className="flex-1">Tipos de jugada</h2>
         <span className="w-14 text-center text-soft">Tú</span>
@@ -48,7 +48,7 @@ export function QualityTable({ grades, me, ply, onSeek }: { grades: Quality[]; m
       </ul>
       <p className="mt-1 text-xs text-soft">Toca un número para ver esas jugadas.</p>
       <details className="mt-2 text-sm">
-        <summary className="cursor-pointer py-2 text-accent">Qué significa cada tipo</summary>
+        <summary className="fold text-accent">Qué significa cada tipo</summary>
         <dl className="space-y-2 pt-1">
           {QUALITIES.map((q) => (
             <div key={q} className="flex gap-2">

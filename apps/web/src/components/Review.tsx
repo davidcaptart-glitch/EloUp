@@ -8,7 +8,7 @@ import { commentGame, explainMove, opponentOf } from "@/lib/coach";
 import { figurine, moveNumber, movesOf } from "@/lib/chess";
 import { db } from "@/lib/db";
 import { gradeMoves, QUALITY, type Quality } from "@/lib/quality";
-import { loadBook, type OpeningBook } from "@/lib/openings";
+import { loadBook, spanish, type OpeningBook } from "@/lib/openings";
 import { LESSONS } from "@/lib/lessons";
 import { linesOfGame, resumeHref, saveLine, type NewLine } from "@/lib/lines";
 import { enqueue } from "@/lib/queue";
@@ -22,6 +22,7 @@ import { LineRow } from "./Lines";
 import { QualityMark, QualityTable } from "./Quality";
 import { BranchNotice, MoveControls } from "./MoveControls";
 import { Empty, ErrorNote, formatDate, Result, SEVERITY, Skeleton, TIME_CLASS } from "./ui";
+import Stage from "./Stage";
 import { useExplorer, type MainMove } from "./useExplorer";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -77,7 +78,7 @@ function Header({ game }: { game: Game }) {
         <h1 className="truncate text-xl">{game.myColor ? `Contra ${opponentOf(game)}` : `${game.white} – ${game.black}`}</h1>
         <p className="text-sm text-soft">
           {formatDate(game.playedAt)}, {(TIME_CLASS[game.timeClass] ?? game.timeClass).toLowerCase()}
-          {game.opening && `, ${game.opening}`}
+          {game.opening && `, ${spanish(game.opening)}`}
         </p>
       </div>
     </header>
@@ -105,6 +106,12 @@ function Loaded({ game, analysis, main, lines, initialPly, variant }: { game: Ga
     if (!ex.branch.shown) return router.push(`/jugar/?id=${encodeURIComponent(game.id)}&desde=${ex.ply}`);
     saveLine(asLine("play", ex.branch.moves.slice(0, ex.branch.shown))).then((id) => router.push(resumeHref({ id })), fail);
   }
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>(variant ? "variants" : "summary");
+  /** Go to a move from the text, bringing the board back into view. */
+  const show = (ply: number) => {
+    ex.seek(ply);
+    toTop();
+  };
   const [flipped, setFlipped] = useState(false);
   const [engineOn, setEngineOn] = useState(false);
   const live = useEngineLines(ex.fen, engineOn);
@@ -126,47 +133,60 @@ function Loaded({ game, analysis, main, lines, initialPly, variant }: { game: Ga
     const white = color === "w";
     const clock = moves?.[lastPlyOf(ex.ply, color)]?.clock;
     return (
-      <div className="flex min-h-7 items-center justify-between text-sm">
+      <div className="flex min-h-7 items-center justify-between text-sm wide:hidden">
         <span className="truncate font-medium">
-          {white ? game.white : game.black} <span className="num font-normal text-soft">{(white ? game.whiteElo : game.blackElo) ?? ""}</span>
+          {white ? game.white : game.black} <span className="num font-normal text-wood-soft">{(white ? game.whiteElo : game.blackElo) ?? ""}</span>
         </span>
-        {clock != null && !ex.branch.active && <span className="num text-soft">{formatClock(clock)}</span>}
+        {clock != null && !ex.branch.active && <span className="num text-wood-soft">{formatClock(clock)}</span>}
       </div>
     );
   };
 
   return (
-    <div className="space-y-4">
-      <Header game={game} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-13rem))]">
+    <Stage
+      title={game.myColor ? `Contra ${opponentOf(game)}` : `${game.white} – ${game.black}`}
+      note={<span className="[&>span]:h-auto [&>span]:text-on-wood"><Result outcome={game.outcome} /></span>}
+      back={{ href: "/partidas/", label: "Partidas" }}
+      board={
+        <>
           {side(orientation === "w" ? "b" : "w")}
-          <div className="flex gap-1.5">
-            <EvalBar score={score} orientation={orientation} />
             <Board fen={ex.fen} orientation={orientation} lastMove={ex.last} arrows={arrows} onMove={ex.move} quality={quality} tone={bad ? "bad" : "neutral"} />
-          </div>
+            <EvalBar score={score} orientation={orientation} />
           {side(orientation)}
-          <MoveControls ex={ex} total={main.length} onFlip={() => setFlipped(!flipped)} />
-        </div>
-
-        <div className="space-y-3">
+        </>
+      }
+      controls={<MoveControls ex={ex} total={main.length} onFlip={() => setFlipped(!flipped)} />}
+    >
           <BranchNotice ex={ex} saved={!!onBoard} onSave={() => void saveLine(asLine("analysis", ex.branch.moves)).catch(fail)} />
           {error && <ErrorNote>{error}</ErrorNote>}
-          <button className="btn-plain w-full" onClick={playHere}>Jugar desde esta posición</button>
           {moves ? (
             <>
               {current && !bad && quality && <GoodNote key={ex.ply} san={current.san} ply={ex.ply} quality={quality} />}
               {bad && <MoveNote key={ex.ply} quality={quality} move={current} fen={main[ex.ply].before} mine={(ex.ply % 2 === 0) === (game.myColor === "w")} tryHref={`/jugar/?id=${encodeURIComponent(game.id)}&jugada=${ex.ply}`} />}
-              <EvalGraph moves={moves} color={game.myColor ?? "w"} ply={ex.ply} onSeek={ex.seek} />
-              {grades && game.myColor && <QualityTable grades={grades} me={game.myColor} ply={ex.ply} onSeek={ex.seek} />}
-              {review && !bad && (
-                <section className="panel p-4">
+            </>
+          ) : (
+            <Pending game={game} />
+          )}
+          <button className="btn-plain w-full" onClick={playHere}>Jugar desde esta posición</button>
+          <nav aria-label="Detalles de la partida" className="flex border-b border-line">
+            {TABS.map(([key, label]) => (
+              <button key={key} className="tab -mb-px" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}{key === "variants" && lines.length > 0 && ` (${lines.length})`}</button>
+            ))}
+          </nav>
+          {tab === "summary" && (
+            <div className="space-y-6">
+              <p className="text-sm text-soft">
+                {formatDate(game.playedAt)}, {(TIME_CLASS[game.timeClass] ?? game.timeClass).toLowerCase()}{game.opening && `, ${spanish(game.opening)}`}
+              </p>
+              {moves && <EvalGraph moves={moves} color={game.myColor ?? "w"} ply={ex.ply} onSeek={ex.seek} />}
+              {review && (
+                <section>
                   <h2>Tu entrenador</h2>
-                  <p className="mt-1 text-sm">{review.summary}</p>
-                  <ul className="-mx-2 mt-2">
+                  <p className="mt-1">{review.summary}</p>
+                  <ul className="panel mt-3 divide-y divide-line">
                     {review.comments.map((c) => (
                       <li key={c.ply}>
-                        <button onClick={() => ex.seek(c.ply)} className="w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-raised">
+                        <button onClick={() => show(c.ply)} className="w-full px-4 py-3 text-left text-sm hover:bg-raised/60">
                           <span className="font-semibold">{c.title}</span>
                           <span className="mt-0.5 block text-soft">{c.text}</span>
                         </button>
@@ -175,31 +195,37 @@ function Loaded({ game, analysis, main, lines, initialPly, variant }: { game: Ga
                   </ul>
                 </section>
               )}
-            </>
-          ) : (
-            <Pending game={game} />
+              {grades && game.myColor && <QualityTable grades={grades} me={game.myColor} ply={ex.ply} onSeek={show} />}
+              {analysis && (
+                <p className="text-xs text-soft">
+                  Analizada con {analysis.engine}, profundidad {analysis.depth}, el {formatDate(analysis.createdAt)}.{" "}
+                  <button className="min-h-11 underline" onClick={() => void enqueue([game.id])}>Repetir análisis</button>
+                </p>
+              )}
+            </div>
           )}
-          {lines.length > 0 && (
-            <section>
-              <h2 className="mb-2">Tus variantes</h2>
-              <ul className="panel divide-y divide-line overflow-hidden">
-                {lines.map((l) => <LineRow key={l.id} line={l} active={l.id === onBoard?.id} onOpen={() => { ex.load(l.ply - 1, l.moves); scrollTo({ top: 0, behavior: "smooth" }); }} />)}
-              </ul>
-            </section>
+          {tab === "moves" && <MoveList main={main} grades={grades} analysis={analysis} ply={ex.branch.active ? null : ex.ply} onSeek={ex.seek} />}
+          {tab === "variants" && (
+            <div className="space-y-4">
+              {lines.length > 0 ? (
+                <section>
+                  <h2 className="mb-2">Tus variantes</h2>
+                  <ul className="panel divide-y divide-line overflow-hidden">
+                    {lines.map((l) => <LineRow key={l.id} line={l} active={l.id === onBoard?.id} onOpen={() => { ex.load(l.ply - 1, l.moves); toTop(); }} />)}
+                  </ul>
+                </section>
+              ) : (
+                <p className="text-sm text-soft">Mueve una pieza en el tablero para probar otro camino, y guárdalo para volver a verlo.</p>
+              )}
+              <EnginePanel fen={ex.fen} on={engineOn} onToggle={() => setEngineOn(!engineOn)} live={live} onPlay={ex.move} />
+            </div>
           )}
-          <EnginePanel fen={ex.fen} on={engineOn} onToggle={() => setEngineOn(!engineOn)} live={live} onPlay={ex.move} />
-          <MoveList main={main} grades={grades} analysis={analysis} ply={ex.branch.active ? null : ex.ply} onSeek={ex.seek} />
-          {analysis && (
-            <p className="px-1 text-xs text-soft">
-              Analizada con {analysis.engine}, profundidad {analysis.depth}, el {formatDate(analysis.createdAt)}.{" "}
-              <button className="underline" onClick={() => void enqueue([game.id])}>Repetir análisis</button>
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+    </Stage>
   );
 }
+
+const TABS = [["summary", "Resumen"], ["moves", "Jugadas"], ["variants", "Variantes"]] as const;
+const toTop = () => scrollTo({ top: 0, behavior: "smooth" });
 
 function lastPlyOf(ply: number, color: "w" | "b") {
   return (ply % 2 === 0) === (color === "w") ? ply : ply - 1;
@@ -212,7 +238,7 @@ function formatClock(s: number) {
 
 function GoodNote({ san, ply, quality }: { san: string; ply: number; quality: Quality }) {
   return (
-    <section className="panel flex items-center gap-3 p-4" aria-live="polite">
+    <section className="flex items-center gap-3" aria-live="polite">
       <QualityMark quality={quality} className="h-8 w-8 text-sm" />
       <div>
         <h2>{moveNumber(ply)} {figurine(san)} · {QUALITY[quality].label}</h2>
@@ -226,8 +252,8 @@ function MoveNote({ quality, move, fen, mine, tryHref }: { quality?: Quality; mo
   const s = SEVERITY[move.severity];
   const color = move.ply % 2 === 0 ? "w" : "b";
   return (
-    <section className="panel p-4" aria-live="polite">
-      <h2 className={`flex items-center gap-2 ${s.text}`}>
+    <section aria-live="polite">
+      <h2 className={`text-[1.3125rem] flex items-center gap-2 ${s.text}`}>
         {quality && <QualityMark quality={quality} className="h-7 w-7 text-xs" />}
         {moveNumber(move.ply)} {figurine(move.san)} · {quality ? QUALITY[quality].label : s.label}
       </h2>
@@ -244,7 +270,7 @@ function MoveNote({ quality, move, fen, mine, tryHref }: { quality?: Quality; mo
 function Pending({ game }: { game: Game }) {
   const progress = useQueue().active[game.id];
   return (
-    <section className="panel p-4">
+    <section>
       {game.status === "error" && <div className="mb-3"><ErrorNote>El análisis falló: {game.error}</ErrorNote></div>}
       {game.status === "queued" ? (
         <p className="text-sm">{progress == null ? "En cola para analizar." : `Analizando esta partida: ${Math.round(progress * 100)} %`}</p>
@@ -257,6 +283,9 @@ function Pending({ game }: { game: Game }) {
     </section>
   );
 }
+
+/** Marking every move would hide the ones worth a look. */
+const NOTABLE = new Set<Quality>(["brilliant", "great", "inaccuracy", "miss", "mistake", "blunder"]);
 
 function MoveList({ main, grades, analysis, ply, onSeek }: { main: MainMove[]; grades: Quality[] | null; analysis?: Analysis; ply: number | null; onSeek: (p: number) => void }) {
   const box = useRef<HTMLOListElement>(null);
@@ -274,15 +303,15 @@ function MoveList({ main, grades, analysis, ply, onSeek }: { main: MainMove[]; g
       <button
         onClick={() => onSeek(i)}
         aria-current={ply === i ? "true" : undefined}
-        className={`flex min-h-9 flex-1 items-center gap-1.5 rounded px-2 text-left ${ply === i ? "bg-accent text-on-accent" : `${s.text} hover:bg-raised`} ${s.mark ? "font-semibold" : ""}`}
+        className={`flex min-h-11 flex-1 items-center gap-1.5 rounded px-2 text-left ${ply === i ? "bg-ink text-ground" : `${s.text} hover:bg-raised`} ${s.mark ? "font-semibold" : ""}`}
       >
-        {grades && <QualityMark quality={grades[i]} className="h-4 w-4 text-[8px]" />}
         {figurine(m.san)}
+        {grades && NOTABLE.has(grades[i]) && <QualityMark quality={grades[i]} className="h-5 w-5 text-[11px]" />}
       </button>
     );
   };
   return (
-    <ol ref={box} className="panel num relative max-h-72 overflow-y-auto overscroll-contain p-2 text-sm">
+    <ol ref={box} className="num relative max-h-96 overflow-y-auto overscroll-contain text-sm">
       {Array.from({ length: Math.ceil(main.length / 2) }, (_, i) => (
         <li key={i} className="flex items-center gap-1">
           <span className="w-8 text-right text-soft">{i + 1}.</span>

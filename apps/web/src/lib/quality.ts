@@ -13,17 +13,17 @@ export type Quality =
   | "inaccuracy" | "miss" | "mistake" | "blunder";
 
 export const QUALITY: Record<Quality, { label: string; plural: string; mark: string; color: string; meaning: string }> = {
-  brilliant: { label: "Brillante", plural: "Brillantes", mark: "!!", color: "#12908b", meaning: "Entregas material y aun así es de lo mejor que había." },
-  great: { label: "Gran jugada", plural: "Grandes jugadas", mark: "!", color: "#3d73b4", meaning: "Encuentras la mejor respuesta justo después de un error del rival." },
-  best: { label: "La mejor", plural: "Mejores", mark: "★", color: "#2f8a45", meaning: "Coincide con la primera opción del motor." },
-  excellent: { label: "Excelente", plural: "Excelentes", mark: "✓✓", color: "#4b8f3a", meaning: "Prácticamente igual de buena que la mejor." },
-  good: { label: "Buena", plural: "Buenas", mark: "✓", color: "#6a8a4c", meaning: "Mantiene la posición, aunque había algo un poco mejor." },
-  book: { label: "Teoría", plural: "De teoría", mark: "T", color: "#94714d", meaning: "Sigue una apertura conocida." },
-  forced: { label: "Única", plural: "Únicas", mark: "→", color: "#6b7280", meaning: "No había otra jugada legal." },
-  inaccuracy: { label: "Imprecisión", plural: "Imprecisiones", mark: "?!", color: "#b5830a", meaning: "Cede entre 5 y 10 puntos de opciones de ganar, o deja escapar un mate." },
-  miss: { label: "Ocasión perdida", plural: "Ocasiones perdidas", mark: "✗", color: "#c2527a", meaning: "El rival falló y no lo aprovechas." },
-  mistake: { label: "Error", plural: "Errores", mark: "?", color: "#c96a1b", meaning: "Cede entre 10 y 15 puntos de opciones de ganar." },
-  blunder: { label: "Error grave", plural: "Errores graves", mark: "??", color: "#c62f3b", meaning: "Cede 15 puntos o más de opciones de ganar." },
+  brilliant: { label: "Brillante", plural: "Brillantes", mark: "!!", color: "#0d6f6b", meaning: "Entregas material y aun así es de lo mejor que había." },
+  great: { label: "Gran jugada", plural: "Grandes jugadas", mark: "!", color: "#33608f", meaning: "Encuentras la mejor respuesta justo después de un error del rival." },
+  best: { label: "La mejor", plural: "Mejores", mark: "★", color: "#2c6b3b", meaning: "Coincide con la primera opción del motor." },
+  excellent: { label: "Excelente", plural: "Excelentes", mark: "✓✓", color: "#437138", meaning: "Prácticamente igual de buena que la mejor." },
+  good: { label: "Buena", plural: "Buenas", mark: "✓", color: "#5b7040", meaning: "Mantiene la posición, aunque había algo un poco mejor." },
+  book: { label: "Teoría", plural: "De teoría", mark: "T", color: "#7d5c3c", meaning: "Sigue una apertura conocida." },
+  forced: { label: "Única", plural: "Únicas", mark: "→", color: "#5f6470", meaning: "No había otra jugada legal." },
+  inaccuracy: { label: "Imprecisión", plural: "Imprecisiones", mark: "?!", color: "#8a5a00", meaning: "Cede entre 5 y 10 puntos de opciones de ganar, o deja escapar un mate." },
+  miss: { label: "Ocasión perdida", plural: "Ocasiones perdidas", mark: "✗", color: "#97395c", meaning: "El rival falló y no lo aprovechas." },
+  mistake: { label: "Error", plural: "Errores", mark: "?", color: "#a34a12", meaning: "Cede entre 10 y 15 puntos de opciones de ganar." },
+  blunder: { label: "Error grave", plural: "Errores graves", mark: "??", color: "#9a3324", meaning: "Cede 15 puntos o más de opciones de ganar." },
 };
 
 export const QUALITIES = Object.keys(QUALITY) as Quality[];

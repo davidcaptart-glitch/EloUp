@@ -33,9 +33,9 @@ function Saved({ id, again }: { id: string; again: boolean }) {
   if (line === undefined) return <Skeleton className="h-[70vh]" />;
   if (!line) return missing("No encuentro esa partida guardada");
   return (
-    <div className="space-y-3">
-      <h1 className="truncate text-xl">{line.title}</h1>
       <Guided
+        title={line.title}
+        back={{ href: lineHref(line), label: "la partida" }}
         start={line.fen}
         color={line.color}
         guide={guide}
@@ -47,7 +47,6 @@ function Saved({ id, again }: { id: string; again: boolean }) {
         goal={line.goal}
         footer={<Link className="btn-plain" href={lineHref(line)}>{line.gameId ? "Ver en la partida" : "Repasarla"}</Link>}
       />
-    </div>
   );
 }
 
@@ -60,9 +59,9 @@ function From({ id, ply }: { id: string; ply: number }) {
   if (!game || !start) return missing("No encuentro esa posición");
   const color = game.myColor ?? turnOf(start);
   return (
-    <div className="space-y-3">
-      <h1 className="truncate text-xl">Contra {opponentOf(game)}, desde aquí</h1>
       <Guided
+        title={`Contra ${opponentOf(game)}, desde aquí`}
+        back={{ href: `/partida/?id=${encodeURIComponent(id)}`, label: "la partida" }}
         start={start}
         color={color}
         guide={guide}
@@ -72,7 +71,6 @@ function From({ id, ply }: { id: string; ply: number }) {
         rivalName={opponentOf(game)}
         footer={<Link className="btn-plain" href={`/partida/?id=${encodeURIComponent(id)}`}>Volver a la partida</Link>}
       />
-    </div>
   );
 }
 
@@ -97,15 +95,9 @@ function Fix({ id, ply }: { id: string; ply: number }) {
   if (!data) return missing("No encuentro esa jugada");
   const { game, exercise } = data;
   return (
-    <div className="space-y-3">
-      <h1 className="truncate text-xl">Otra oportunidad contra {opponentOf(game)}</h1>
-      {arrived && (
-        <p className="panel flex items-center justify-between gap-3 py-1 pl-4 pr-1 text-sm">
-          Dejaste esta partida a medias.
-          <Link className="btn text-accent" href={resumeHref(arrived)}>Seguirla</Link>
-        </p>
-      )}
       <Guided
+        title={`Otra oportunidad contra ${opponentOf(game)}`}
+        back={{ href: `/partida/?id=${encodeURIComponent(id)}&jugada=${ply}`, label: "la partida" }}
         start={exercise.fen}
         exercise={exercise}
         guide={guide}
@@ -113,8 +105,14 @@ function Fix({ id, ply }: { id: string; ply: number }) {
         rivalElo={(turnOf(exercise.fen) === "w" ? game.blackElo : game.whiteElo) ?? undefined}
         rivalName={opponentOf(game)}
         footer={<Link className="btn-plain" href={`/partida/?id=${encodeURIComponent(id)}&jugada=${ply}`}>Volver a la partida</Link>}
-      />
-    </div>
+      >
+      {arrived && (
+        <p className="flex border-t border-line items-center justify-between gap-3 py-1 text-sm">
+          Dejaste esta partida a medias.
+          <Link className="btn text-accent" href={resumeHref(arrived)}>Seguirla</Link>
+        </p>
+      )}
+      </Guided>
   );
 }
 

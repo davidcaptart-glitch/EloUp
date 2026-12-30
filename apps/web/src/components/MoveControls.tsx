@@ -5,7 +5,7 @@ import { figurine } from "@/lib/chess";
 
 export function MoveControls({ ex, total, onFlip }: { ex: Explorer; total: number; onFlip: () => void }) {
   const button = (name: IconName, label: string, run: () => void, disabled = false) => (
-    <button className="btn min-w-11 flex-1 px-0 text-ink hover:bg-raised" onClick={run} disabled={disabled} aria-label={label} title={label}>
+    <button className="btn min-h-11 min-w-0 flex-1 px-0 hover:bg-white/10" onClick={run} disabled={disabled} aria-label={label} title={label}>
       <Icon name={name} />
     </button>
   );

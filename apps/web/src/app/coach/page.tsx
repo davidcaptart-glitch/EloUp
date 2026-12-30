@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useReviewed, useSettings } from "@/components/hooks";
 import { Empty, formatDate, Skeleton, TIME_CLASS } from "@/components/ui";
 import { buildReport, MIN_GAMES, type Report, type Weakness } from "@/lib/coach";
+import { spanish } from "@/lib/openings";
 import { LESSONS } from "@/lib/lessons";
 
 const PHASE = { opening: "Apertura", middlegame: "Medio juego", endgame: "Final" };
@@ -40,7 +41,7 @@ export default function Coach() {
         <Empty title="Necesito ver tus partidas">Analiza algunas desde <Link href="/partidas/" className="text-accent underline">Partidas</Link> y aquí verás qué errores repites y cómo corregirlos.</Empty>
       ) : (
         <>
-          {report.provisional && <p className="rounded-lg bg-raised px-4 py-3 text-sm">Diagnóstico provisional: con {MIN_GAMES} partidas analizadas será más fiable.</p>}
+          {report.provisional && <p className="rounded bg-raised px-4 py-3 text-sm">Diagnóstico provisional: con {MIN_GAMES} partidas analizadas será más fiable.</p>}
           <Weaknesses rows={report.weaknesses} />
           <Habits report={report} />
           <Progress report={report} />
@@ -57,8 +58,10 @@ function Weaknesses({ rows }: { rows: Weakness[] }) {
   return (
     <section className="space-y-3">
       <h2>Lo que más te cuesta</h2>
-      <WeaknessCard w={top} open />
-      {rest.slice(0, 5).map((w) => <WeaknessCard key={w.theme} w={w} />)}
+      <div className="panel divide-y divide-line">
+        <WeaknessCard w={top} open />
+        {rest.slice(0, 5).map((w) => <WeaknessCard key={w.theme} w={w} />)}
+      </div>
     </section>
   );
 }
@@ -67,7 +70,7 @@ function WeaknessCard({ w, open }: { w: Weakness; open?: boolean }) {
   const lesson = LESSONS[w.theme];
   const trend = w.trend && { better: ["Mejorando", "text-good"], worse: ["A peor", "text-blunder"], same: ["Estable", "text-soft"] }[w.trend];
   return (
-    <details id={w.theme} open={open} className="panel group">
+    <details id={w.theme} open={open} className="group">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{lesson.name}</span>
@@ -80,7 +83,7 @@ function WeaknessCard({ w, open }: { w: Weakness; open?: boolean }) {
       </summary>
       <div className="space-y-4 px-4 pb-4">
         <p className="max-w-prose">{lesson.problem} Cada vez te cuesta de media <span className="num font-semibold">{Math.round(w.avgLoss)} puntos</span> de tus opciones de ganar.</p>
-        <p className="max-w-prose rounded-lg bg-accent/10 px-4 py-3"><span className="font-semibold">El truco: </span>{lesson.trick}</p>
+        <p className="max-w-prose border-y border-line py-3"><span className="font-semibold">El truco: </span>{lesson.trick}</p>
         <div>
           <h3 className="text-sm font-semibold">Antes de mover</h3>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{lesson.steps.map((s) => <li key={s}>{s}</li>)}</ul>
@@ -90,7 +93,7 @@ function WeaknessCard({ w, open }: { w: Weakness; open?: boolean }) {
           <ul className="-mx-2 mt-1">
             {w.examples.map((e) => (
               <li key={e.gameId}>
-                <Link href={`/partida/?id=${encodeURIComponent(e.gameId)}&jugada=${e.ply}`} className="flex min-h-10 items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-raised">
+                <Link href={`/partida/?id=${encodeURIComponent(e.gameId)}&jugada=${e.ply}`} className="flex min-h-11 items-center justify-between gap-3 rounded px-2 py-1.5 text-sm hover:bg-raised">
                   <span className="truncate">Jugada {Math.floor(e.ply / 2) + 1} contra {e.opponent}</span>
                   <span className="shrink-0 text-soft">{formatDate(e.playedAt, false)}</span>
                 </Link>
@@ -156,7 +159,7 @@ function Progress({ report }: { report: Report }) {
     <section>
       <h2>Tu precisión</h2>
       <p className="text-sm text-soft">Media de {report.accuracy} %. Cada punto es una partida; la línea, la media de {window}.</p>
-      <div className="panel mt-3 flex gap-2 p-4">
+      <div className="mt-3 flex gap-2">
         <div className="num flex h-36 flex-col justify-between text-xs text-soft"><span>100</span><span>{min}</span></div>
         <div className="relative h-36 flex-1" role="img" aria-label={`Precisión media: de ${Math.round(line[0])} % a ${Math.round(line.at(-1)!)} %`}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
@@ -193,7 +196,7 @@ function Tables({ report }: { report: Report }) {
       {table("Por fase", ["Fase", "Precisión", "Jugadas"], report.phases.map((p) => ({ key: p.phase, cells: [PHASE[p.phase], `${p.accuracy} %`, p.moves] })))}
       {table("Por color", ["Color", "Precisión", "Puntos", "Partidas"], report.colors.map((c) => ({ key: c.key, cells: [c.key === "w" ? "Blancas" : "Negras", `${c.accuracy} %`, `${c.points} %`, c.games] })))}
       <div className="min-w-0 lg:col-span-2">
-        {table("Por apertura", ["Apertura", "Precisión", "Puntos", "Partidas"], report.openings.slice(0, 12).map((o) => ({ key: o.key, cells: [`${o.key.slice(2)} (${o.key[0] === "w" ? "blancas" : "negras"})`, `${o.accuracy} %`, `${o.points} %`, o.games] })))}
+        {table("Por apertura", ["Apertura", "Precisión", "Puntos", "Partidas"], report.openings.slice(0, 12).map((o) => ({ key: o.key, cells: [`${spanish(o.key.slice(2))} (${o.key[0] === "w" ? "blancas" : "negras"})`, `${o.accuracy} %`, `${o.points} %`, o.games] })))}
       </div>
     </div>
   );

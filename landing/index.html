@@ -8,33 +8,37 @@
 <meta property="og:title" content="EloUp: aprende ajedrez con tus propias partidas">
 <meta property="og:description" content="Encuentra los errores que más repites y entrénalos. Gratis, en tu móvil y sin registro.">
 <meta property="og:image" content="https://davidcaptart-glitch.github.io/EloUp/app/icons/icon-512.png">
-<meta name="theme-color" content="#eef1f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d121f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#422817" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2b1a0f" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png">
 <link rel="manifest" href="app/manifest.webmanifest">
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: Archivo; src: url(archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-:root { color-scheme: light dark; --ground: #eef1f7; --surface: #fff; --raised: #e2e7f1; --line: #d0d7e5; --ink: #141c2e; --soft: #545f78; --accent: #2952d6; --on-accent: #fff; }
-@media (prefers-color-scheme: dark) { :root { --ground: #0d121f; --surface: #161d2f; --raised: #222b42; --line: #303b57; --ink: #e8edf8; --soft: #9aa6c2; --accent: #86a4ff; --on-accent: #0d121f; } }
+@font-face { font-family: "Source Serif"; src: url(serif.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+:root { color-scheme: light dark; --ground: #f5f1e9; --surface: #fbf9f5; --line: #d8cfc1; --ink: #171614; --soft: #69635c; --accent: #171614; --on-accent: #f5f1e9; }
+@media (prefers-color-scheme: dark) { :root { --ground: #171614; --surface: #211f1c; --line: #423d37; --ink: #f5f1e9; --soft: #b5ada2; --accent: #d8bd9b; --on-accent: #171614; } }
 * { box-sizing: border-box; margin: 0; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { background: var(--ground); color: var(--ink); font: 1.0625rem/1.55 Archivo, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .wrap { max-width: 68rem; margin: 0 auto; padding-inline: max(1.25rem, env(safe-area-inset-left)); }
-h1, h2 { font-stretch: 116%; font-weight: 750; letter-spacing: -.02em; line-height: 1.08; text-wrap: balance; }
+h1, h2, h3, .brand { font-family: "Source Serif", Georgia, serif; font-weight: 600; letter-spacing: -.02em; }
+h1, h2 { line-height: 1.08; text-wrap: balance; }
 h1 { font-size: clamp(2.4rem, 7vw, 4.4rem); }
 h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); }
 p { max-width: 58ch; }
 .soft { color: var(--soft); }
 header { display: flex; align-items: center; justify-content: space-between; padding-block: 1.1rem; }
-.brand { display: flex; align-items: center; gap: .6rem; font-weight: 750; font-stretch: 118%; font-size: 1.15rem; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: .6rem; font-size: 1.35rem; text-decoration: none; }
 .brand img { width: 2.1rem; height: 2.1rem; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.1rem; padding: 0 1.5rem; border: 0; border-radius: .7rem; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; transition: opacity .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.1rem; padding: 0 1.5rem; border: 0; border-radius: .25rem; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; transition: opacity .15s; }
 .btn:hover { opacity: .88; }
 .link { display: inline-block; padding: .7rem 0; text-underline-offset: .2em; }
+.table { background: #422817 url(app/boards/table.webp) 0 0 / max(34rem, 100%); color: #f5f1e9; --soft: #d8bd9b; --accent: #f5f1e9; --on-accent: #171614; --line: #171614; }
+.table .shot { border-color: #171614; background: #171614; }
 .hero { display: grid; gap: 2.5rem; padding-block: 2rem 4rem; align-items: center; }
 .hero p { margin-top: 1.2rem; font-size: 1.2rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.5rem; margin-top: 1.8rem; }
@@ -48,7 +52,7 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .row .shot { max-width: 17rem; margin-inline: auto; }
 .install { padding-block: 4.5rem; }
 .phones { display: grid; gap: 2rem; margin-top: 2rem; }
-.phones h3 { font-size: 1.15rem; font-stretch: 108%; }
+.phones h3 { font-size: 1.25rem; }
 .phones ol { margin-top: .6rem; padding-left: 1.3rem; }
 .phones li { padding-block: .25rem; }
 .qr { display: none; }
@@ -70,13 +74,12 @@ footer { border-top: 1px solid var(--line); padding-block: 1.75rem calc(1.75rem 
 </style>
 </head>
 <body>
+<div class="table">
 <header class="wrap">
   <a class="brand" href="./"><img src="icon.svg" alt="" width="34" height="34">EloUp</a>
   <a class="link" href="app/">Abrir la app</a>
 </header>
-
-<main>
-  <section class="wrap hero">
+<section class="wrap hero">
     <div>
       <h1>Deja de perder siempre por lo mismo</h1>
       <p class="soft">EloUp lee tus partidas de Chess.com, encuentra los errores que más repites y te entrena con esas mismas posiciones.</p>
@@ -85,8 +88,11 @@ footer { border-top: 1px solid var(--line); padding-block: 1.75rem calc(1.75rem 
         <a class="link" href="#instalar">Cómo se instala</a>
       </div>
     </div>
-    <img class="shot" src="hoy.jpg" width="780" height="1600" alt="Pantalla de inicio de EloUp con el plan de hoy: ejercicios, una derrota para repasar y un punto débil" fetchpriority="high">
-  </section>
+    <img class="shot" src="hoy.jpg" width="780" height="1688" alt="Pantalla de inicio de EloUp con tu Elo, los ejercicios de hoy y tu próxima lección" fetchpriority="high">
+</section>
+</div>
+
+<main>
 
   <section class="how">
     <div class="wrap">
@@ -95,28 +101,28 @@ footer { border-top: 1px solid var(--line); padding-block: 1.75rem calc(1.75rem 
           <h2>Te dice qué fallas y cuánto te cuesta</h2>
           <p class="soft">Piezas colgadas, ataques dobles, mates que se escapan, apuros de reloj. El coach cuenta tus errores, los ordena por lo que te hacen perder y te da un truco para cada uno.</p>
         </div>
-        <img class="shot" src="coach.jpg" width="780" height="1600" loading="lazy" alt="Coach con el error más costoso, su truco y ejemplos de partidas propias">
+        <img class="shot" src="coach.jpg" width="780" height="1688" loading="lazy" alt="Coach con el error más costoso, su truco y ejemplos de partidas propias">
       </article>
       <article class="row">
         <div>
           <h2>Explica cada error con jugadas reales</h2>
           <p class="soft">Cada jugada lleva su nota, de brillante a error grave, y puedes recorrerlas por tipo. Todo sale del motor Stockfish y de reglas que se pueden comprobar: no hay una IA que se invente variantes.</p>
         </div>
-        <img class="shot" src="partida.jpg" width="780" height="1600" loading="lazy" alt="Revisión de una partida con el tablero y la explicación de un error grave">
+        <img class="shot" src="partida.jpg" width="780" height="1688" loading="lazy" alt="Revisión de una partida con el tablero y la explicación de un error grave">
       </article>
       <article class="row">
         <div>
           <h2>Corrige el fallo y acaba la partida</h2>
           <p class="soft">Vuelves a la posición donde fallaste. Si repites el error, el entrenador te explica qué pasa, te da un consejo y te deja rectificar. Después sigues contra el motor, a un nivel parecido al de tu rival.</p>
         </div>
-        <img class="shot" src="ejercicio.jpg" width="780" height="1600" loading="lazy" alt="El entrenador explica por qué una jugada es mala y deja rectificarla">
+        <img class="shot" src="ejercicio.jpg" width="780" height="1688" loading="lazy" alt="El entrenador explica por qué una jugada es mala y deja rectificarla">
       </article>
       <article class="row">
         <div>
           <h2>Aprende la teoría jugando</h2>
-          <p class="soft">Doce aperturas explicadas jugada a jugada, las tácticas y los mates con su nombre, y los finales que hay que saber: del mate con torre a la posición de Lucena.</p>
+          <p class="soft">Juegas cada apertura con ayuda, luego de memoria y al final en una mini partida. Hay 37 explicadas, de la Siciliana al Gambito de Dama, y más de 3000 variantes con nombre para buscar. También tácticas, mates y finales.</p>
         </div>
-        <img class="shot" src="academia.jpg" width="780" height="1600" loading="lazy" alt="Lección de la Apertura Italiana con la explicación de cada jugada">
+        <img class="shot" src="academia.jpg" width="780" height="1688" loading="lazy" alt="Lección del Gambito Evans con la explicación de la jugada en el tablero">
       </article>
     </div>
   </section>
