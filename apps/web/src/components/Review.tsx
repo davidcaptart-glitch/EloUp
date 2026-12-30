@@ -9,6 +9,7 @@ import { figurine, moveNumber, movesOf } from "@/lib/chess";
 import { db } from "@/lib/db";
 import { gradeMoves, QUALITY, type Quality } from "@/lib/quality";
 import { loadBook, spanish, type OpeningBook } from "@/lib/openings";
+import { LESSON_FOR } from "@/lib/academy";
 import { LESSONS } from "@/lib/lessons";
 import { linesOfGame, resumeHref, saveLine, type NewLine } from "@/lib/lines";
 import { enqueue } from "@/lib/queue";
@@ -261,7 +262,7 @@ function MoveNote({ quality, move, fen, mine, tryHref }: { quality?: Quality; mo
       <p className="num mt-1 text-sm text-soft">
         {mine ? "Tus" : "Sus"} opciones: {Math.round(winChance(move.before, color))} % → {Math.round(winChance(move.after, color))} %. Evaluación {scoreLabel(move.after)}.
       </p>
-      {mine && move.theme && <p className="mt-2 text-sm"><span className="font-semibold">Recuerda: </span>{LESSONS[move.theme.id].trick}</p>}
+      {mine && move.theme && <p className="mt-2 text-sm"><span className="font-semibold">Recuerda: </span>{LESSONS[move.theme.id].trick} <Link className="inline-flex min-h-11 items-center font-semibold text-accent" href={`/academia/?leccion=${LESSON_FOR[move.theme.id]}`}>Ver la lección</Link></p>}
       {mine && <Link className="btn-primary mt-3 w-full" href={tryHref}>Corregirla y seguir la partida</Link>}
     </section>
   );

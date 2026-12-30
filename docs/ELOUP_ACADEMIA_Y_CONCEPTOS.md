@@ -1,6 +1,6 @@
 # Academia completa y reconocimiento de conceptos: fase 0
 
-Propuesta para aprobar. Nada de esto está programado todavía.
+**Estado:** la Academia de doce áreas está hecha en la 0.5.0 (parte de las fases 3, 4, 5 y 7). El reconocedor de conceptos para los dos jugadores (fases 1 y 2), el repaso espaciado (6) y el estilo de los rivales (8) siguen pendientes. Las tablas de abajo describen el punto de partida.
 
 **Decisión fija: sin IA.** Las explicaciones salen de reglas, de textos escritos y revisados, y de las líneas de Stockfish. No hay chat. Las preguntas del tipo «¿por qué?» se resuelven con botones en cada jugada.
 

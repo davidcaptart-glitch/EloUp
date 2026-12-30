@@ -75,7 +75,7 @@ async function screens() {
 
   const list = {
     hoy: "/", partidas: "/partidas/", partida: "/partida/?id=chesscom%3Ademo-3&jugada=11", entrenar: "/entrenar/", academia: "/academia/",
-    apertura: "/academia/?leccion=evans", final: "/academia/?leccion=torre", tactica: "/academia/?leccion=horquilla", todas: "/academia/?todas", coach: "/coach/", tablero: "/tablero/", ajustes: "/ajustes/", novedades: "/novedades/",
+    apertura: "/academia/?leccion=evans", final: "/academia/?leccion=torre", tactica: "/academia/?leccion=horquilla", todas: "/academia/?todas", area: "/academia/?area=tactica", idea: "/academia/?leccion=desviacion", historia: "/academia/?leccion=inmortal", reloj: "/academia/?leccion=reloj", coach: "/coach/", tablero: "/tablero/", ajustes: "/ajustes/", novedades: "/novedades/",
   };
   const id = await page.locator("main a[href*='/partida/?id=']").nth(2).getAttribute("href");
   list.partida = `/${id.split("/").filter(Boolean).slice(-2).join("/").replace(/^.*partida/, "partida")}&jugada=11`.replace("//", "/");
@@ -150,7 +150,8 @@ async function miniGame() {
   await page.waitForSelector("button:text-is('Pista')");
   pass("la mini partida termina a las 8 jugadas y se puede seguir");
   await page.goto(`${BASE}/academia/`);
-  await page.waitForSelector("text=1 de 67 lecciones");
+  const total = (await page.locator("header p").first().innerText()).match(/de (\d+)/)[1];
+  await page.waitForSelector(`text=1 de ${total} lecciones`);
   pass("la lección queda completada");
 
   await page.goto(`${BASE}/academia/?todas`);
@@ -176,7 +177,42 @@ async function takeBack() {
   pass("un fallo se explica y se puede rectificar");
 }
 
-const results = await Promise.allSettled([screens(), miniGame(), takeBack()]);
+/** A lesson about an idea: watch it, try something else, and answer. */
+async function idea() {
+  const page = await phone();
+  await page.goto(`${BASE}/academia/`);
+  await page.fill("input[type=search]", "desviacion");
+  await page.click("main ul a:has-text('Desviación')");
+  await page.click("text=Ver las jugadas");
+  await page.waitForSelector("text=solo tiene un defensor");
+  await page.click("text=Atrás");
+  await square(page, "e2"); await square(page, "e7");
+  await page.waitForSelector("h2:has-text('es peor')");
+  if (shots) { await page.waitForTimeout(400); await page.screenshot({ path: join(shots, "y-si.png") }); }
+  await page.click("text=Volver a la lección");
+  await square(page, "h1"); await square(page, "h8");
+  for (let i = 0; i < 3; i++) await page.click("text=Siguiente jugada");
+  await page.click("button:text-is('Practicar')");
+  await page.waitForSelector("text=Pregunta 1 de 2");
+  await square(page, "e2"); await square(page, "e7");
+  await page.click("text=Rectificar");
+  await square(page, "h1"); await square(page, "h8");
+  await page.waitForSelector("text=correcto");
+  await page.click("button:text-is('Siguiente')");
+  await page.click("text=Que el rey entre en una casilla mala");
+  await page.waitForSelector("text=No es esa");
+  if (shots) await page.screenshot({ path: join(shots, "pregunta.png") });
+  await page.click("text=Que el defensor abandone su puesto");
+  await page.click("text=Terminar");
+  await page.waitForSelector("text=2 fallos");
+  for (const p of await page.evaluate(measure)) fail("final de lección", p);
+  if (shots) await page.screenshot({ path: join(shots, "completada.png") });
+  await page.goto(`${BASE}/academia/?area=tactica`);
+  await page.waitForSelector("text=1 de 13 lecciones");
+  pass("una idea se ve, se prueba, se practica y queda completada");
+}
+
+const results = await Promise.allSettled([screens(), miniGame(), takeBack(), idea()]);
 for (const r of results) if (r.status === "rejected") fail("recorrido", String(r.reason).slice(0, 500));
 await browser.close();
 server.kill();

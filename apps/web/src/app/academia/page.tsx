@@ -5,29 +5,21 @@ import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
+import ConceptTrainer from "@/components/ConceptTrainer";
 import Guided, { useGuide } from "@/components/Guided";
 import { useSettings } from "@/components/hooks";
 import { Icon } from "@/components/icons";
 import OpeningTrainer from "@/components/OpeningTrainer";
 import { Empty, ErrorNote, Skeleton } from "@/components/ui";
-import { COURSE, COURSE_IDS, GLOSSARY, LESSON_LIST, MOTIFS, OPENINGS, PLAYS, type AcademyLesson, type MotifLesson, type OpeningLesson } from "@/lib/academy";
+import { AREAS, areaOf, COURSE, COURSE_IDS, GLOSSARY, LESSON_LIST, OPENINGS, type AcademyLesson, type AreaId, type MotifLesson, type OpeningLesson } from "@/lib/academy";
 import { figurine, turnOf } from "@/lib/chess";
 import { bookIndex, loadBook, searchBook, spanish, type BookEntry, type OpeningBook } from "@/lib/openings";
 import { db, getSettings, saveSettings } from "@/lib/db";
 import type { Exercise } from "@/lib/types";
 
-const TABS = {
-  aperturas: "Aperturas",
-  "medio-juego": "Medio juego",
-  finales: "Finales",
-} as const;
-type Tab = keyof typeof TABS;
-
-function tabOf(l: AcademyLesson): Tab {
-  if (l.kind === "opening") return "aperturas";
-  if (l.kind === "motif" || l.group === "strategy") return "medio-juego";
-  return "finales";
-}
+const summaryOf = (l: AcademyLesson) => (l.kind === "opening" ? l.idea : l.what);
+const lessonsIn = (area: AreaId) => LESSON_LIST.filter((l) => areaOf(l) === area);
+const LEVELS = { 1: "Para empezar", 2: "Para avanzar", 3: "Avanzado" } as const;
 
 async function learn(id: string) {
   const { learned } = await getSettings();
@@ -51,25 +43,22 @@ function Academy() {
   const line = params.get("linea");
   if (line) return <BookLesson key={line} line={line} />;
   if (params.has("todas")) return <Book />;
-  const asked = params.get("parte");
-  const tab = asked && asked in TABS ? (asked as Tab) : "aperturas";
-  return <Index tab={tab} learned={settings.learned} player={settings.username} />;
+  const area = params.get("area");
+  if (area && Object.hasOwn(AREAS, area)) return <Area area={area as AreaId} learned={settings.learned} player={settings.username} />;
+  return <Index learned={settings.learned} />;
 }
 
-function Index({ tab, learned, player }: { tab: Tab; learned: string[]; player: string }) {
-  const played = useLiveQuery(async () => {
-    const out: Record<string, { games: number; wins: number }> = {};
-    if (!player) return out;
-    const games = await db.games.where({ player }).toArray();
-    for (const o of OPENINGS) {
-      const mine = games.filter((g) => g.myColor === o.side && g.opening?.includes(o.match));
-      out[o.id] = { games: mine.length, wins: mine.filter((g) => g.outcome === "win").length };
-    }
-    return out;
-  }, [player]);
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function Index({ learned }: { learned: string[] }) {
+  const [query, setQuery] = useState("");
+  const words = plain(useDeferredValue(query)).split(/\s+/).filter(Boolean);
   const done = COURSE_IDS.filter((id) => learned.includes(id)).length;
   const next = LESSON_LIST.find((l) => l.id === COURSE_IDS.find((id) => !learned.includes(id)));
   const stage = next && COURSE.findIndex((c) => c.ids.includes(next.id));
+  const has = (text: string) => words.every((w) => plain(text).includes(w));
+  const lessons = words.length ? LESSON_LIST.filter((l) => has(`${l.name} ${AREAS[areaOf(l)].name} ${summaryOf(l)}`)).sort((x, y) => Number(has(y.name)) - Number(has(x.name))) : [];
+  const terms = words.length ? GLOSSARY.filter(([term]) => has(term)) : [];
   return (
     <div className="space-y-6">
       <header>
@@ -77,55 +66,102 @@ function Index({ tab, learned, player }: { tab: Tab; learned: string[]; player: 
         <p className="num text-sm text-soft">{done} de {COURSE_IDS.length} lecciones completadas</p>
         <div className="mt-2 h-1 bg-raised" aria-hidden="true"><div className="h-full bg-accent" style={{ width: `${(100 * done) / COURSE_IDS.length}%` }} /></div>
       </header>
-      {next && (
-        <section>
-          <h2 className="text-[1.3125rem]">{done ? "Sigue con" : "Empieza por"} {next.name}</h2>
-          <p className="mt-1 text-sm text-soft">Etapa {stage! + 1} de {COURSE.length}: {COURSE[stage!].name.toLowerCase()}. {next.kind === "opening" ? next.idea : next.what}</p>
-          <Link className="btn-primary mt-4 w-full" href={`/academia/?leccion=${next.id}`}>Jugar la mini partida</Link>
-        </section>
+      <input className="field" type="search" placeholder="Clavada, peón aislado, enroque…" aria-label="Buscar en la Academia" value={query} onChange={(e) => setQuery(e.target.value)} />
+      {words.length > 0 ? (
+        <>
+          {terms.length > 0 && <Terms rows={terms} />}
+          {lessons.length ? <List title="Lecciones" lessons={lessons} learned={learned} /> : !terms.length && <Empty title="No hay lecciones con ese nombre">Prueba con otra palabra, o búscala entre <Link className="text-accent underline" href="/academia/?todas">todas las aperturas</Link>.</Empty>}
+        </>
+      ) : (
+        <>
+          {next && (
+            <section>
+              <h2 className="text-[1.3125rem]">{done ? "Sigue con" : "Empieza por"}: {next.name}</h2>
+              <p className="mt-1 line-clamp-3 text-sm text-soft">Etapa {stage! + 1} de {COURSE.length}, {COURSE[stage!].name.toLowerCase()}. {summaryOf(next)}</p>
+              <Link className="btn-primary mt-4 w-full" href={`/academia/?leccion=${next.id}`}>Empezar la lección</Link>
+            </section>
+          )}
+          <section>
+            <h2 className="mb-2">Toda la teoría</h2>
+            <ul className="panel divide-y divide-line">
+              {(Object.keys(AREAS) as AreaId[]).map((id) => {
+                const all = lessonsIn(id);
+                const ready = all.filter((l) => learned.includes(l.id)).length;
+                return (
+                  <li key={id}>
+                    <Link href={`/academia/?area=${id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-raised/60">
+                      <span className="min-w-0 flex-1"><span className="block font-semibold">{AREAS[id].name}</span><span className="block text-sm text-soft">{AREAS[id].what}</span></span>
+                      <span className={`num text-sm ${ready === all.length ? "text-good" : "text-soft"}`}>{ready}/{all.length}</span>
+                      <Icon name="next" className="h-5 w-5 shrink-0 text-soft" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          <details className="panel px-4 py-2">
+            <summary className="fold font-semibold">Vocabulario del ajedrez</summary>
+            <Terms rows={GLOSSARY} />
+          </details>
+        </>
       )}
-      <nav aria-label="Partes de la partida" className="flex border-b border-line">
-        {(Object.keys(TABS) as Tab[]).map((t) => (
-          <Link key={t} href={`/academia/?parte=${t}`} replace scroll={false} aria-current={t === tab ? "page" : undefined} className="tab -mb-px">{TABS[t]}</Link>
-        ))}
-      </nav>
+    </div>
+  );
+}
 
-      {tab === "aperturas" && (
-        <>
-          <More href="/academia/?todas" title="Todas las aperturas" detail="Busca cualquiera por su nombre y juégala en vivo" />
-          {(["w", "b"] as const).map((side) => (
-            <List key={side} title={side === "w" ? "Con blancas" : "Con negras"} lessons={OPENINGS.filter((o) => o.side === side)} learned={learned} note={(l) => {
-              const p = played?.[l.id];
-              return p?.games ? `La has jugado ${p.games} ${p.games === 1 ? "vez" : "veces"}, con ${p.wins} ${p.wins === 1 ? "victoria" : "victorias"}` : null;
-            }} />
-          ))}
-          <More href="/entrenar/?sesion=opening" title="Ejercicios de apertura" detail="Tus errores en las primeras jugadas y problemas de Lichess" />
-        </>
-      )}
-      {tab === "medio-juego" && (
-        <>
-          <List title="Tácticas" lessons={MOTIFS.filter((m) => m.group === "tactics")} learned={learned} />
-          <List title="Mates con nombre" lessons={MOTIFS.filter((m) => m.group === "mates")} learned={learned} />
-          <List title="Estrategia" lessons={PLAYS.filter((p) => p.group === "strategy")} learned={learned} />
-          <More href="/entrenar/?sesion=calculation" title="Ejercicios de medio juego" detail="Combinaciones de tus partidas y de Lichess" />
-        </>
-      )}
-      {tab === "finales" && (
-        <>
-          <List title="Dar mate con pocas piezas" lessons={PLAYS.filter((p) => p.group === "basic")} learned={learned} />
-          <List title="Finales que hay que saber" lessons={PLAYS.filter((p) => p.group === "theory")} learned={learned} />
-          <More href="/entrenar/?sesion=endgame" title="Ejercicios de finales" detail="Finales de tus partidas y de Lichess" />
-        </>
-      )}
+function Terms({ rows }: { rows: [string, string][] }) {
+  return (
+    <dl className="mt-3 space-y-3 text-sm">
+      {rows.map(([term, meaning]) => (
+        <div key={term}><dt className="font-semibold">{term}</dt><dd className="max-w-prose text-soft">{meaning}</dd></div>
+      ))}
+    </dl>
+  );
+}
 
-      <details className="panel px-4 py-2">
-        <summary className="fold font-semibold">Vocabulario del ajedrez</summary>
-        <dl className="mt-3 space-y-3 text-sm">
-          {GLOSSARY.map(([term, meaning]) => (
-            <div key={term}><dt className="font-semibold">{term}</dt><dd className="max-w-prose text-soft">{meaning}</dd></div>
-          ))}
-        </dl>
-      </details>
+const PRACTICE: Partial<Record<AreaId, [session: string, title: string, detail: string]>> = {
+  aperturas: ["opening", "Ejercicios de apertura", "Tus errores en las primeras jugadas y problemas de Lichess"],
+  tactica: ["calculation", "Ejercicios de táctica", "Combinaciones de tus partidas y de Lichess"],
+  patrones: ["mate", "Ejercicios de mate", "Mates de tus partidas y de Lichess"],
+  finales: ["endgame", "Ejercicios de finales", "Finales de tus partidas y de Lichess"],
+};
+
+function Area({ area, learned, player }: { area: AreaId; learned: string[]; player: string }) {
+  const played = useLiveQuery(async () => {
+    const out: Record<string, { games: number; wins: number }> = {};
+    if (!player || area !== "aperturas") return out;
+    const games = await db.games.where({ player }).toArray();
+    for (const o of OPENINGS) {
+      const mine = games.filter((g) => g.myColor === o.side && g.opening?.includes(o.match));
+      out[o.id] = { games: mine.length, wins: mine.filter((g) => g.outcome === "win").length };
+    }
+    return out;
+  }, [player, area]);
+  const all = lessonsIn(area);
+  const concepts = all.filter((l) => l.kind === "concept");
+  const rest = all.filter((l) => l.kind !== "concept");
+  const practice = PRACTICE[area];
+  const levels = ([1, 2, 3] as const).map((n) => [LEVELS[n], concepts.filter((c) => c.level === n)] as const).filter(([, l]) => l.length);
+  const groups: [string, AcademyLesson[]][] =
+    area === "aperturas" ? [["Ideas generales", concepts], ["Con blancas", rest.filter((l) => l.kind === "opening" && l.side === "w")], ["Con negras", rest.filter((l) => l.kind === "opening" && l.side === "b")]]
+    : area === "finales" ? [["Dar mate con pocas piezas", rest.filter((l) => l.kind === "play" && l.group === "basic")], ["Finales que hay que saber", rest.filter((l) => l.kind === "play" && l.group === "theory")], ["Ideas para ganar", concepts]]
+    : rest.length ? [["Lo esencial", rest], ...levels.map(([title, l]): [string, AcademyLesson[]] => [title, l])]
+    : levels.map(([title, l]) => [title, l]);
+  return (
+    <div className="space-y-6">
+      <header>
+        <Link href="/academia/" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">Academia</Link>
+        <h1>{AREAS[area].name}</h1>
+        <p className="num text-sm text-soft">{all.filter((l) => learned.includes(l.id)).length} de {all.length} lecciones completadas</p>
+      </header>
+      {area === "aperturas" && <More href="/academia/?todas" title="Todas las aperturas" detail="Busca cualquiera por su nombre y juégala en vivo" />}
+      {groups.map(([title, lessons]) => (
+        <List key={title} title={title} lessons={lessons} learned={learned} note={(l) => {
+          const p = played?.[l.id];
+          return p?.games ? `La has jugado ${p.games} ${p.games === 1 ? "vez" : "veces"}, con ${p.wins} ${p.wins === 1 ? "victoria" : "victorias"}` : null;
+        }} />
+      ))}
+      {practice && <More href={`/entrenar/?sesion=${practice[0]}`} title={practice[1]} detail={practice[2]} />}
     </div>
   );
 }
@@ -142,7 +178,7 @@ function List({ title, lessons, learned, note }: { title: string; lessons: Acade
               <Link href={`/academia/?leccion=${l.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-raised/60">
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{l.name}</span>
-                  <span className="line-clamp-2 text-sm text-soft">{l.kind === "opening" ? l.idea : l.what}</span>
+                  <span className="line-clamp-2 text-sm text-soft">{summaryOf(l)}</span>
                   {extra && <span className="num block text-sm text-accent">{extra}</span>}
                 </span>
                 {learned.includes(l.id) ? <span className="text-good"><Icon name="check" /><span className="sr-only">Completada</span></span> : <Icon name="next" className="h-5 w-5 shrink-0 text-soft" />}
@@ -174,8 +210,8 @@ function toExercise(m: MotifLesson): Exercise {
 function Lesson({ lesson }: { lesson: AcademyLesson }) {
   const guide = useGuide();
   const learned = useSettings()?.learned ?? [];
-  const tab = tabOf(lesson);
-  const back = { href: `/academia/?parte=${tab}`, label: TABS[tab] };
+  const area = areaOf(lesson);
+  const back = { href: `/academia/?area=${area}`, label: AREAS[area].name };
   // Next in the course that is still to do, or simply the next one.
   const after = COURSE_IDS.slice(COURSE_IDS.indexOf(lesson.id) + 1);
   const nextId = after.find((id) => !learned.includes(id)) ?? COURSE_IDS.find((id) => id !== lesson.id && !learned.includes(id)) ?? after[0];
@@ -183,6 +219,7 @@ function Lesson({ lesson }: { lesson: AcademyLesson }) {
   const exercise = useMemo(() => (lesson.kind === "motif" ? toExercise(lesson) : undefined), [lesson]);
   const footer = next ? <Link className="btn-plain" href={`/academia/?leccion=${next.id}`}>Siguiente: {next.name}</Link> : null;
   if (lesson.kind === "opening") return <OpeningTrainer lesson={lesson} back={back} onLearned={() => void learn(lesson.id)} footer={footer} />;
+  if (lesson.kind === "concept") return <ConceptTrainer lesson={lesson} back={back} onLearned={() => void learn(lesson.id)} footer={footer} />;
   return (
     <Guided
       title={lesson.name}

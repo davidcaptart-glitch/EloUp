@@ -42,7 +42,15 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - `COURSE` ordena las 67 lecciones en cinco etapas. El buscador cubre todo el libro de aperturas; `spanish()` traduce solo lo que se muestra.
 - `lib/rating.ts` calcula el Elo de Hoy a partir de las partidas guardadas.
 - `tests/ui` recorre la app compilada en un navegador.
-- Siguiente paso, por aprobar: [Academia y conceptos](ELOUP_ACADEMIA_Y_CONCEPTOS.md), sin IA.
+
+## Quinta entrega (0.5.0): Academia
+
+- `lib/concepts.ts` contiene 50 lecciones nuevas y `AREAS` las doce áreas. `areaOf` coloca también las 67 anteriores, sin duplicarlas.
+- `components/ConceptTrainer.tsx`: leer, ver, probar otras jugadas, responder y ver los casos propios. Usa la misma `Guide` que los ejercicios.
+- `LESSON_FOR` une cada tipo de error del coach con su lección.
+- `tests/concepts.test.ts` comprueba con el motor las demostraciones, los errores mostrados a propósito y todas las respuestas. Las partidas históricas solo se comprueban como legales.
+- No cambia la base de datos: el progreso sigue en `learned`.
+- Falta: [reconocer conceptos de los dos jugadores](ELOUP_ACADEMIA_Y_CONCEPTOS.md), repaso espaciado de lecciones y más contenido por área.
 
 ## Problemas de la auditoría resueltos
 

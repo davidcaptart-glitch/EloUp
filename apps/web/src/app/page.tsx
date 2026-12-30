@@ -122,7 +122,7 @@ function Today({ username, lastSync, news }: { username: string; lastSync: numbe
       <ul className="panel divide-y divide-line">
         {basics.open && <Row href={resumeHref(basics.open)} title="Sigue tu partida" detail={`${basics.open.title}, la dejaste a medias`} />}
         {rest.map((t) => <Row key={t.id} href={t.href} onClick={() => void enqueueLatest(username, 10)} title={t.title} detail={t.detail} />)}
-        {lesson ? <Row href={`/academia/?leccion=${lesson.id}`} title={`Aprende jugando: ${lesson.name}`} detail="Tu próxima mini partida de teoría" /> : <Row href="/academia/" title="Repasa la teoría" detail="Has completado todo el curso" />}
+        {lesson ? <Row href={`/academia/?leccion=${lesson.id}`} title={`Aprende jugando: ${lesson.name}`} detail="Tu próxima lección de la Academia" /> : <Row href="/academia/" title="Repasa la teoría" detail="Has completado todo el curso" />}
       </ul>
 
       <section>

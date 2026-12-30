@@ -1,3 +1,4 @@
+import { CONCEPTS } from "./concepts";
 import { FAMOUS } from "./famous";
 import type { Color, ThemeId } from "./types";
 
@@ -45,7 +46,35 @@ export interface PlayLesson {
   task: string;
 }
 
-export type AcademyLesson = OpeningLesson | MotifLesson | PlayLesson;
+export type Question =
+  | { kind: "move"; fen: string; ask: string; answers: string[]; why: string }
+  | { kind: "pick"; fen?: string; ask: string; options: string[]; why: string };
+
+/** Answers that cost less than this are as good as the expected one. */
+export const ACCEPT_LOSS = 7;
+
+/** An idea: explained, shown move by move, tried out and then asked about. */
+export interface ConceptLesson {
+  kind: "concept";
+  id: string;
+  name: string;
+  area: AreaId;
+  level: 1 | 2 | 3;
+  side: Color;
+  what: string;
+  /** How to recognise it. */
+  spot: string;
+  demo?: { fen?: string; moves: { san: string; note: string; wrong: boolean }[] };
+  mistake: string;
+  defend?: string;
+  practice: Question[];
+  /** Errors in my games that this lesson helps with. */
+  theme?: ThemeId;
+  /** A real game: its moves are facts, not advice. */
+  history?: boolean;
+}
+
+export type AcademyLesson = OpeningLesson | MotifLesson | PlayLesson | ConceptLesson;
 
 export const OPENINGS: OpeningLesson[] = [
   {
@@ -502,16 +531,49 @@ export const PLAYS: PlayLesson[] = [
   },
 ];
 
-export const LESSON_LIST: AcademyLesson[] = [...OPENINGS, ...MOTIFS, ...PLAYS];
+export const LESSON_LIST: AcademyLesson[] = [...OPENINGS, ...MOTIFS, ...PLAYS, ...CONCEPTS];
+
+/** The twelve areas of the theory. */
+export const AREAS = {
+  fundamentos: { name: "Fundamentos", what: "Tablero, piezas, reglas y notación" },
+  aperturas: { name: "Aperturas", what: "Principios, repertorio y más de 3000 variantes" },
+  tactica: { name: "Táctica", what: "Golpes que ganan material" },
+  patrones: { name: "Mates con nombre", what: "Dibujos que hay que reconocer al instante" },
+  calculo: { name: "Cálculo", what: "Cómo pensar cada jugada" },
+  estrategia: { name: "Estrategia", what: "Planes, espacio y piezas activas" },
+  peones: { name: "Estructuras de peones", what: "Aislados, doblados, cadenas y mayorías" },
+  "medio-juego": { name: "Medio juego", what: "Atacar, defender y cambiar piezas" },
+  profilaxis: { name: "Profilaxis", what: "Casillas débiles y planes del rival" },
+  finales: { name: "Finales", what: "Mates básicos, peones y torres" },
+  competicion: { name: "Competición", what: "Reloj, nervios y cómo aprender de cada partida" },
+  historia: { name: "Historia", what: "Partidas que cambiaron el ajedrez" },
+} as const;
+export type AreaId = keyof typeof AREAS;
+
+const MOVED: Record<string, AreaId> = { "al-paso": "fundamentos", "coronacion-menor": "fundamentos", "peon-aislado": "peones", "peon-pasado": "peones" };
+
+export function areaOf(l: AcademyLesson): AreaId {
+  if (l.kind === "concept") return l.area;
+  if (MOVED[l.id]) return MOVED[l.id];
+  if (l.kind === "opening") return "aperturas";
+  if (l.kind === "motif") return l.group === "mates" ? "patrones" : "tactica";
+  return l.group === "strategy" ? "estrategia" : "finales";
+}
+
+/** Where to learn about each kind of error found in my games. */
+export const LESSON_FOR: Record<ThemeId, string> = {
+  mate: "ahogado", back_rank: "pasillo-dos", hanging: "cuenta", free_piece: "indefensas", fork: "horquilla", pin: "clavada", skewer: "enfilada",
+  discovered: "descubierta", calculation: "forzantes", king_safety: "enroque", opening: "principios", endgame: "simplificar", positional: "peor-pieza",
+};
 
 /** All the theory in the order it is best learnt, mixing openings, tactics,
  *  mates and endings. Every lesson is in exactly one stage (there is a test). */
 export const COURSE: { name: string; ids: string[] }[] = [
-  { name: "Lo primero", ids: ["dos-torres", "dama", "pasillo", "pastor", "horquilla", "italiana", "al-paso", "clavada", "torre", "cuadrado", "londres", "enfilada"] },
-  { name: "Tu repertorio", ids: ["espanola", "descubierta", "siciliana", "rey-sexta", "gambito-dama", "defensor", "francesa", "oposicion", "caro-kann", "legal", "escandinava", "columna-abierta", "escocesa", "coronacion-menor", "cuatro-caballos"] },
-  { name: "Atacar con nombre", ids: ["dos-caballos", "opera", "gambito-rey", "jaque-doble", "evans", "coz", "vienesa", "anastasia", "danes", "arabe", "morra", "boden", "budapest", "peon-pasado", "trompowsky"] },
-  { name: "Defensas y planes", ids: ["petrov", "philidor-defensa", "peon-aislado", "alapin", "eslava", "puesto-avanzado", "qga", "nimzoindia", "philidor", "india-rey", "lucena", "pirc", "alekhine", "holandesa"] },
-  { name: "Nivel de club", ids: ["dragon", "dos-alfiles", "catalana", "grunfeld", "inglesa", "semieslava", "reti", "india-dama", "benoni", "benko", "alfil-caballo"] },
+  { name: "Lo primero", ids: ["tablero", "piezas-largas", "caballo-peon", "jaque", "ahogado", "dos-torres", "cuenta", "enroque", "principios", "dama", "pasillo", "dama-pronto", "pastor", "notacion", "horquilla", "italiana", "forzantes", "al-paso", "clavada", "tablas", "torre", "amenaza-rival", "cuadrado", "londres", "enfilada"] },
+  { name: "Tu repertorio", ids: ["indefensas", "espanola", "descubierta", "simplificar", "siciliana", "rey-sexta", "reloj", "gambito-dama", "defensor", "francesa", "oposicion", "partida-opera", "caro-kann", "lolli", "legal", "tras-error", "escandinava", "columna-abierta", "escocesa", "coronacion-menor", "analizar", "cuatro-caballos"] },
+  { name: "Atacar con nombre", ids: ["desviacion", "dos-caballos", "rey-centro", "opera", "gambito-rey", "atraccion", "jaque-doble", "evans", "sacrificio-griego", "coz", "vienesa", "sobrecarga", "anastasia", "danes", "pasillo-dos", "arabe", "morra", "intermedia", "boden", "budapest", "damiano", "peon-pasado", "atrapada", "trompowsky", "inmortal"] },
+  { name: "Defensas y planes", ids: ["peor-pieza", "petrov", "candidatas", "philidor-defensa", "peon-aislado", "defensa-activa", "alapin", "prevenir", "eslava", "puesto-avanzado", "doblados", "qga", "visualizar", "nimzoindia", "retrasado", "philidor", "india-rey", "espacio", "lucena", "cadena", "alfil-malo", "pirc", "ruptura", "alekhine", "con-desventaja", "holandesa"] },
+  { name: "Nivel de club", ids: ["flancos-opuestos", "dragon", "dos-alfiles", "casillas-debiles", "catalana", "islas", "grunfeld", "minorias", "inglesa", "interferencia", "semieslava", "triangulacion", "reti", "dos-alfiles-lasker", "india-dama", "benoni", "partida-siglo", "benko", "alfil-caballo"] },
 ];
 export const COURSE_IDS = COURSE.flatMap((s) => s.ids);
 

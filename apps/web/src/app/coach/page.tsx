@@ -6,6 +6,7 @@ import { useReviewed, useSettings } from "@/components/hooks";
 import { Empty, formatDate, Skeleton, TIME_CLASS } from "@/components/ui";
 import { buildReport, MIN_GAMES, type Report, type Weakness } from "@/lib/coach";
 import { spanish } from "@/lib/openings";
+import { LESSON_FOR } from "@/lib/academy";
 import { LESSONS } from "@/lib/lessons";
 
 const PHASE = { opening: "Apertura", middlegame: "Medio juego", endgame: "Final" };
@@ -103,6 +104,7 @@ function WeaknessCard({ w, open }: { w: Weakness; open?: boolean }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link href={`/entrenar/?sesion=${w.theme}`} className="btn-primary">Entrenar esto</Link>
+          <Link href={`/academia/?leccion=${LESSON_FOR[w.theme]}`} className="btn-plain">Ver la teoría</Link>
           {w.practice.total > 0 && <span className="num text-sm text-soft">Últimos ejercicios: {w.practice.solved} de {w.practice.total}</span>}
         </div>
       </div>

@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2026-12-30",
+    "title": "La Academia completa",
+    "changes": [
+      { "what": "Doce áreas de teoría y 50 lecciones nuevas, 117 en total", "why": "Vas de cómo mueve cada pieza a las estructuras de peones, el cálculo, la psicología y las partidas históricas." },
+      { "what": "Lecciones que se ven y se practican", "why": "Lees la idea, la ves jugada a jugada, respondes preguntas en el tablero y puedes rectificar." },
+      { "what": "¿Y si…?", "why": "Mueve otra pieza en mitad de una lección y el motor te dice si es mejor o peor, y qué respondería el rival." },
+      { "what": "La teoría enlaza con tus partidas", "why": "Al acabar una lección ves dónde te pasó a ti, y desde un error tuyo llegas a la lección que lo explica." },
+      { "what": "Buscador en la Academia", "why": "Escribe clavada o peón aislado y vas directo." }
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-30",
     "title": "Aprende la teoría jugando",
