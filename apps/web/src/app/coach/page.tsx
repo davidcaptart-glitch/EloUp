@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import Evolution from "@/components/Evolution";
+import { QueueStrip } from "@/components/Shell";
 import { useConcepts, useReviewed, useSettings } from "@/components/hooks";
-import { Empty, formatDate, Skeleton, TIME_CLASS } from "@/components/ui";
+import { decimal, Empty, formatDate, Skeleton, TIME_CLASS } from "@/components/ui";
 import { buildReport, MIN_GAMES, type Report, type Weakness } from "@/lib/coach";
 import { spanish } from "@/lib/openings";
 import { LESSON_FOR } from "@/lib/academy";
@@ -40,15 +42,16 @@ export default function Coach() {
           {["bullet", "blitz", "rapid", "daily"].map((t) => <option key={t} value={t}>{TIME_CLASS[t]}</option>)}
         </select>
       </header>
+      <QueueStrip />
       {!report.games ? (
-        <Empty title="Necesito ver tus partidas">Analiza algunas desde <Link href="/partidas/" className="text-accent underline">Partidas</Link> y aquí verás qué errores repites y cómo corregirlos.</Empty>
+        <Empty title="Necesito ver tus partidas">En cuanto se analicen aquí verás qué errores repites y cómo corregirlos. Las tienes en <Link href="/partidas/" className="text-accent underline">Partidas</Link>.</Empty>
       ) : (
         <>
           {report.provisional && <p className="rounded bg-raised px-4 py-3 text-sm">Diagnóstico provisional: con {MIN_GAMES} partidas analizadas será más fiable.</p>}
           <Weaknesses rows={report.weaknesses} />
+          <Evolution player={settings!.username} timeClass={timeClass} />
           {concepts && <Concepts rows={concepts.rows} left={concepts.left} />}
           <Habits report={report} />
-          <Progress report={report} />
           <Tables report={report} />
         </>
       )}
@@ -160,7 +163,7 @@ function Habits({ report: { clock, winning } }: { report: Report }) {
     notes.push({ title: "Juegas demasiado rápido", text: `${clock.rushed.errors} de tus ${clock.rushed.total} errores graves después de la apertura los jugaste en 3 segundos o menos con tiempo de sobra. Antes de mover, mira los jaques y las capturas del rival.` });
   }
   if (clock?.pressure && clock.pressure.rate >= clock.pressure.normalRate * 1.5) {
-    notes.push({ title: "Los apuros de tiempo te cuestan", text: `Con el reloj casi agotado fallas gravemente en el ${clock.pressure.rate} % de las jugadas, frente al ${clock.pressure.normalRate} % con tiempo normal. Gasta menos en la apertura.` });
+    notes.push({ title: "Los apuros de tiempo te cuestan", text: `Con el reloj casi agotado fallas gravemente en el ${decimal(clock.pressure.rate)} % de las jugadas, frente al ${decimal(clock.pressure.normalRate)} % con tiempo normal. Gasta menos en la apertura.` });
   }
   if (winning.missed.length) {
     notes.push({ title: "Ventajas que se escapan", text: `Tuviste al menos un 85 % de opciones de ganar en ${winning.reached} partidas y ${winning.missed.length === 1 ? "una no la ganaste" : `${winning.missed.length} no las ganaste`}. Con ventaja, cambia piezas y para primero las amenazas del rival.`, links: winning.missed.slice(0, 3) });
@@ -186,38 +189,6 @@ function Habits({ report: { clock, winning } }: { report: Report }) {
   );
 }
 
-function Progress({ report }: { report: Report }) {
-  const rows = report.history;
-  if (rows.length < 5) return null;
-  const window = Math.min(10, Math.ceil(rows.length / 3));
-  // A moving average: single games jump too much to show a trend.
-  const line = rows.map((_, i) => {
-    const part = rows.slice(Math.max(0, i - window + 1), i + 1);
-    return part.reduce((t, r) => t + r.accuracy, 0) / part.length;
-  });
-  const min = Math.floor(Math.min(...rows.map((r) => r.accuracy)) / 10) * 10;
-  const y = (v: number) => 100 - ((v - min) / (100 - min)) * 100;
-  const x = (i: number) => (i / (rows.length - 1)) * 100;
-  return (
-    <section>
-      <h2>Tu precisión</h2>
-      <p className="text-sm text-soft">Media de {report.accuracy} %. Cada punto es una partida; la línea, la media de {window}.</p>
-      <div className="mt-3 flex gap-2">
-        <div className="num flex h-36 flex-col justify-between text-xs text-soft"><span>100</span><span>{min}</span></div>
-        <div className="relative h-36 flex-1" role="img" aria-label={`Precisión media: de ${Math.round(line[0])} % a ${Math.round(line.at(-1)!)} %`}>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-            <path d={`M0 0H100M0 100H100`} className="stroke-line" vectorEffect="non-scaling-stroke" />
-            <path d={line.map((v, i) => `${i ? "L" : "M"}${x(i)} ${y(v)}`).join("")} fill="none" className="stroke-accent" strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-          </svg>
-          {rows.map((r, i) => (
-            <span key={r.gameId} title={`${formatDate(r.playedAt)}: ${r.accuracy} %`} className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-soft/60" style={{ left: `${x(i)}%`, top: `${y(r.accuracy)}%` }} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Tables({ report }: { report: Report }) {
   const cell = "num px-4 py-2.5 text-right";
   const table = (title: string, head: string[], rows: { key: string; cells: (string | number)[] }[]) =>
@@ -236,10 +207,10 @@ function Tables({ report }: { report: Report }) {
     );
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      {table("Por fase", ["Fase", "Precisión", "Jugadas"], report.phases.map((p) => ({ key: p.phase, cells: [PHASE[p.phase], `${p.accuracy} %`, p.moves] })))}
-      {table("Por color", ["Color", "Precisión", "Puntos", "Partidas"], report.colors.map((c) => ({ key: c.key, cells: [c.key === "w" ? "Blancas" : "Negras", `${c.accuracy} %`, `${c.points} %`, c.games] })))}
+      {table("Por fase", ["Fase", "Precisión", "Jugadas"], report.phases.map((p) => ({ key: p.phase, cells: [PHASE[p.phase], `${decimal(p.accuracy)} %`, p.moves] })))}
+      {table("Por color", ["Color", "Precisión", "Puntos", "Partidas"], report.colors.map((c) => ({ key: c.key, cells: [c.key === "w" ? "Blancas" : "Negras", `${decimal(c.accuracy)} %`, `${c.points} %`, c.games] })))}
       <div className="min-w-0 lg:col-span-2">
-        {table("Por apertura", ["Apertura", "Precisión", "Puntos", "Partidas"], report.openings.slice(0, 12).map((o) => ({ key: o.key, cells: [`${spanish(o.key.slice(2))} (${o.key[0] === "w" ? "blancas" : "negras"})`, `${o.accuracy} %`, `${o.points} %`, o.games] })))}
+        {table("Por apertura", ["Apertura", "Precisión", "Puntos", "Partidas"], report.openings.slice(0, 12).map((o) => ({ key: o.key, cells: [`${spanish(o.key.slice(2))} (${o.key[0] === "w" ? "blancas" : "negras"})`, `${decimal(o.accuracy)} %`, `${o.points} %`, o.games] })))}
       </div>
     </div>
   );

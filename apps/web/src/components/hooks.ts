@@ -55,10 +55,10 @@ export function useConcepts(reviewed: Reviewed[] | undefined): { rows: Tally[]; 
 export function useReviewed(player: string | undefined, timeClass = ""): { reviewed: Reviewed[]; attempts: Attempt[] } | undefined {
   return useLiveQuery(async () => {
     if (!player) return undefined;
-    const done = (await db.games.where({ player, status: "done" }).toArray())
-      .filter((g) => g.myColor && (!timeClass || g.timeClass === timeClass))
-      .sort((a, b) => b.playedAt - a.playedAt)
-      .slice(0, COACH_GAMES);
+    const done = await db.games.where("[player+status+playedAt]").between([player, "done", -Infinity], [player, "done", Infinity]).reverse()
+      .filter((g) => !!g.myColor && (!timeClass || g.timeClass === timeClass))
+      .limit(COACH_GAMES)
+      .toArray();
     const analyses = await db.analyses.where("[gameId+current]").anyOf(done.map((g) => [g.id, 1])).toArray();
     const attempts = await db.attempts.where("[player+at]").between([player, 0], [player, Infinity]).toArray();
     return { reviewed: pairReviewed(done, analyses), attempts };

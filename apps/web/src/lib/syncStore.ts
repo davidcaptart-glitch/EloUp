@@ -1,6 +1,6 @@
 import { getSettings, saveSettings } from "./db";
 import { loadBook } from "./openings";
-import { enqueueLatest } from "./queue";
+import { runQueue } from "./queue";
 import { syncPlayer, type SyncProgress } from "./sync";
 
 // Runs the sync outside React so it goes on while moving between pages.
@@ -46,9 +46,7 @@ export async function startSync(username: string, opts: { full?: boolean; quiet?
 async function sync(username: string, opts: { full?: boolean; quiet?: boolean }): Promise<void> {
   lastTry = Date.now();
   const player = username.trim().toLowerCase();
-  let queued = false;
   try {
-    const { autoAnalyze } = await getSettings();
     const r = await syncPlayer(player, {
       book: await loadBook(),
       full: opts.full,
@@ -59,11 +57,7 @@ async function sync(username: string, opts: { full?: boolean; quiet?: boolean })
           set({ progress });
         }
         // Months arrive newest first, so analysis can start before the rest.
-        const enough = progress.inserted >= autoAnalyze || progress.done === progress.total;
-        if (!queued && autoAnalyze && progress.inserted && enough) {
-          queued = true;
-          void enqueueLatest(player, Math.min(autoAnalyze, progress.inserted));
-        }
+        if (progress.inserted) void runQueue();
       },
     });
     // Ask the browser not to evict the library when space runs low.

@@ -44,11 +44,11 @@ let browser;
 for (const channel of ["chrome", "msedge"]) browser ??= await chromium.launch({ channel }).catch(() => undefined);
 if (!browser) throw new Error("Hace falta Chrome o Edge");
 
-async function phone() {
+async function phone(months = { "2026/12": games }) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: "es-ES", colorScheme: "light", serviceWorkers: "block" });
   await context.route("https://api.chess.com/**", (r) => r.fulfill({
     headers: { "access-control-allow-origin": "*" },
-    json: r.request().url().endsWith("archives") ? { archives: ["https://api.chess.com/pub/player/tu_usuario/games/2026/12"] } : { games },
+    json: r.request().url().endsWith("archives") ? { archives: Object.keys(months).map((m) => `https://api.chess.com/pub/player/tu_usuario/games/${m}`) } : { games: months[r.request().url().split("/games/")[1]] },
   }));
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
@@ -235,7 +235,60 @@ async function idea() {
   pass("una idea se ve, se prueba, se practica y queda completada");
 }
 
-const results = await Promise.allSettled([screens(), miniGame(), takeBack(), idea()]);
+/** A whole library is analysed without touching anything, and shows how I changed. */
+async function history() {
+  const months = {};
+  for (let i = 0; i < 48; i++) {
+    const month = `2026/${String(3 + Math.floor(i / 6)).padStart(2, "0")}`;
+    // Worse games first, better ones later.
+    const [moves, result] = PLAYED[i < 24 ? [0, 3, 5][i % 3] : [1, 2, 4][i % 3]];
+    (months[month] ??= []).push({
+      uuid: `largo-${i}`, url: `https://example.test/l${i}`, rules: "chess", time_class: "blitz", end_time: Date.UTC(2026, 2 + Math.floor(i / 6), 3 + (i % 6) * 4, 12) / 1000,
+      pgn: `[Event "Demo"]\n[White "tu_usuario"]\n[Black "rival_${i + 1}"]\n[Result "${result}"]\n[WhiteElo "${1300 + i * 4}"]\n[BlackElo "1400"]\n[TimeControl "300"]\n\n${moves} ${result}`,
+    });
+  }
+  const page = await phone(months);
+  await page.goto(BASE);
+  await page.fill("#user", "tu_usuario");
+  await page.click("form button");
+  await page.waitForSelector("text=/Analizando tus partidas: \\d+ de 48/");
+  for (const p of await page.evaluate(measure)) fail("tira de análisis", p);
+  await page.locator("[role=status]:has-text('Analizando')").scrollIntoViewIfNeeded();
+  if (shots) await page.screenshot({ path: join(shots, "analizando.png") });
+  await page.click("[aria-label='Pausar análisis']");
+  await page.waitForSelector("text=/Análisis en pausa: \\d+ de 48/");
+  // Closed and opened again: it stays paused, and goes on from there when asked.
+  await page.reload();
+  await page.click("[aria-label='Reanudar análisis']");
+  await page.waitForSelector("text=/Analizando tus partidas/");
+  await page.goto(`${BASE}/coach/`);
+  await page.waitForSelector("text=/48 de 48 partidas analizadas/", { timeout: 60_000 });
+  pass("analiza todo el historial sin pulsar nada, con pausa y reapertura");
+  await page.selectOption("select[aria-label=Ritmo]", "blitz");
+  await page.waitForSelector("h3:has-text('Antes y ahora')");
+  await page.click("summary:has-text('Ver por épocas')");
+  await page.waitForSelector("tbody th:has-text('mar 2026')");
+  for (const metric of ["Precisión", "Errores graves", "Elo"]) {
+    await page.click(`button.tab:has-text('${metric}')`);
+    await page.waitForSelector(`[role=img][aria-label^='${metric}']`);
+    for (const [size, [width, height]] of Object.entries(SIZES)) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(80);
+      for (const p of await page.evaluate(measure)) fail(`evolución ${metric} ${size}`, p);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(250);
+  for (const p of await page.evaluate(measure)) fail("evolución oscuro", p);
+  await page.locator("h2:has-text('Tu evolución')").scrollIntoViewIfNeeded();
+  if (shots) await page.screenshot({ path: join(shots, "evolucion-oscuro.png") });
+  await page.emulateMedia({ colorScheme: "light" });
+  if (shots) await page.screenshot({ path: join(shots, "evolucion.png"), fullPage: true });
+  pass("la evolución sale en todos los tamaños");
+}
+
+const results = await Promise.allSettled([screens(), history(), miniGame(), takeBack(), idea()]);
 for (const r of results) if (r.status === "rejected") fail("recorrido", String(r.reason).slice(0, 500));
 await browser.close();
 server.kill();

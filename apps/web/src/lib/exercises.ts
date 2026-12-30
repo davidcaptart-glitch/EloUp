@@ -34,7 +34,8 @@ export function exercisesFrom(game: Game, moves: MoveAnalysis[]): Exercise[] {
       played: m.uci,
       level: 0,
       due: 0,
-      createdAt: Date.now(),
+      // The date of the game: old games are analysed last, but recent errors come first.
+      createdAt: game.playedAt,
     });
   }
   return out;

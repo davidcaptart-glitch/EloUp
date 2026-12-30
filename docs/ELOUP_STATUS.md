@@ -43,6 +43,17 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - `lib/rating.ts` calcula el Elo de Hoy a partir de las partidas guardadas.
 - `tests/ui` recorre la app compilada en un navegador.
 
+## Séptima entrega (0.7.0): todo el historial
+
+- `lib/queue.ts` analiza la biblioteca entera sin pedirlo: primero lo pedido a mano (`queued`), después lo demás (`new`) de la más reciente a la más antigua. Ajuste `analyzeAll` (antes `autoAnalyze`; quien tenía 0 sigue sin análisis automático).
+- Solo avanza con la app abierta: un navegador no deja trabajar a una web cerrada o con la pantalla apagada. Al volver, sigue en la posición donde estaba. La pantalla solo se mantiene encendida si se pide.
+- Cede el paso: mientras una pantalla usa el motor, el historial espera (`whenIdle` en `lib/engine.ts`).
+- Tres fallos seguidos del motor o del almacenamiento lo paran sin marcar partidas como fallidas.
+- `lib/evolution.ts`: precisión, errores graves y Elo por semanas, meses, trimestres o años, y las partidas más antiguas frente a las últimas (de 20 a 100 por lado). Lee los resúmenes de las partidas, que ahora cuentan los errores por tipo. Sin cifras para épocas con menos de 3 partidas analizadas.
+- Base de datos versión 4: solo un índice nuevo.
+- Medido en un PC con 3000 partidas: unos 2 segundos por partida (profundidad 12, una a la vez) y todas las pantallas abren en menos de un segundo. Unos 23 KB por partida analizada. Sin medir en un móvil.
+- Límites: el diagnóstico y los conceptos del Coach usan las últimas 100 partidas; la evolución, todas. La copia de seguridad se crea entera en memoria: con miles de partidas puede ser pesada en un móvil.
+
 ## Actualización automática (0.6.1)
 
 - `lib/update.ts`: busca versiones al abrir y al volver a la app (como mucho cada 5 minutos). La nueva se descarga entera por detrás y entra sola en Hoy, Partidas, Academia, Coach o Novedades, si no hay texto a medias. En partidas, ejercicios, lecciones y Ajustes espera.

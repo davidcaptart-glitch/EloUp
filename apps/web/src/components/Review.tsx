@@ -283,7 +283,7 @@ function Pending({ game }: { game: Game }) {
   return (
     <section>
       {game.status === "error" && <div className="mb-3"><ErrorNote>El análisis falló: {game.error}</ErrorNote></div>}
-      {game.status === "queued" ? (
+      {game.status === "queued" || progress != null ? (
         <p className="text-sm">{progress == null ? "En cola para analizar." : `Analizando esta partida: ${Math.round(progress * 100)} %`}</p>
       ) : (
         <>

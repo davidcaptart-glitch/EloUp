@@ -36,6 +36,8 @@ export class EloUpDb extends Dexie {
     });
     this.version(2).stores({ lines: "id, player, gameId, [player+updatedAt]" });
     this.version(3).stores({ concepts: "analysisId, gameId" });
+    // Finds the newest game with a status without reading the whole library.
+    this.version(4).stores({ games: "id, player, status, [player+playedAt], [player+status], [player+status+playedAt]" });
   }
 }
 
@@ -45,8 +47,8 @@ export interface Settings {
   username: string;
   depth: number;
   workers: number;
-  /** How many of the latest games to queue after a sync. 0 disables it. */
-  autoAnalyze: number;
+  /** Analyse the whole library by itself, newest first. */
+  analyzeAll: boolean;
   boardTheme: string;
   pieceSet: string;
   sound: boolean;
@@ -64,7 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   username: "",
   depth: 12,
   workers: 1,
-  autoAnalyze: 10,
+  analyzeAll: true,
   boardTheme: "wood",
   pieceSet: "celtic",
   sound: true,
@@ -76,8 +78,9 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export async function getSettings(): Promise<Settings> {
-  const rows = await db.settings.toArray();
-  return { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+  const stored = Object.fromEntries((await db.settings.toArray()).map((r) => [r.key, r.value]));
+  // Before 0.7 the setting was a number of games, and 0 meant none.
+  return { ...DEFAULT_SETTINGS, analyzeAll: stored.autoAnalyze !== 0, ...stored };
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {

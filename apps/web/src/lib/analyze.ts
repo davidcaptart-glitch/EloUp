@@ -103,6 +103,10 @@ export async function analyzeMoves(
 export function summarize(moves: MoveAnalysis[], color: Color): GameSummary {
   const mine = moves.filter((m) => (m.ply % 2 === 0) === (color === "w"));
   const n = Math.max(1, mine.length);
+  const themes: GameSummary["themes"] = {};
+  for (const m of mine) {
+    if (m.theme && (m.severity === "mistake" || m.severity === "blunder")) themes[m.theme.id] = (themes[m.theme.id] ?? 0) + 1;
+  }
   const count = (s: string) => mine.filter((m) => m.severity === s).length;
   return {
     accuracy: Math.round((mine.reduce((t, m) => t + moveAccuracy(m.loss), 0) / n) * 10) / 10,
@@ -110,7 +114,25 @@ export function summarize(moves: MoveAnalysis[], color: Color): GameSummary {
     blunders: count("blunder"),
     mistakes: count("mistake"),
     inaccuracies: count("inaccuracy"),
+    themes,
   };
+}
+
+/** Complete the summaries made before they counted each kind of error. */
+export async function fillThemes(player: string): Promise<void> {
+  const old = await db.games.where({ player, status: "done" }).filter((g) => !!g.summary && !g.summary.themes && !!g.myColor).toArray();
+  for (let i = 0; i < old.length; i += 20) {
+    const part = old.slice(i, i + 20);
+    const analyses = new Map((await db.analyses.where("[gameId+current]").anyOf(part.map((g) => [g.id, 1])).toArray()).map((a) => [a.gameId, a]));
+    await db.transaction("rw", db.games, async () => {
+      for (const g of part) {
+        const moves = analyses.get(g.id)?.moves;
+        const now = await db.games.get(g.id);
+        if (!now?.summary || now.summary.themes) continue;
+        await db.games.update(g.id, { summary: { ...now.summary, themes: moves ? summarize(moves, g.myColor!).themes : {} } });
+      }
+    });
+  }
 }
 
 /** Store a finished analysis. The previous one stays as history. */

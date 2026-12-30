@@ -60,8 +60,6 @@ export interface Report {
   games: number;
   provisional: boolean;
   accuracy: number;
-  /** Accuracy per game, oldest first. */
-  history: { gameId: string; playedAt: number; accuracy: number }[];
   weaknesses: Weakness[];
   phases: { phase: Phase; accuracy: number; moves: number }[];
   colors: Bucket[];
@@ -96,9 +94,6 @@ export function buildReport(reviewed: Reviewed[], attempts: Attempt[]): Report {
     games: mine.length,
     provisional: mine.length < MIN_GAMES,
     accuracy: round1(avg(mine.map((r) => accuracyOf(r.moves)))),
-    history: mine
-      .map((r) => ({ gameId: r.game.id, playedAt: r.game.playedAt, accuracy: round1(accuracyOf(r.moves)) }))
-      .reverse(),
     weaknesses: weaknesses(mine, attempts),
     phases: (["opening", "middlegame", "endgame"] as const).flatMap((phase) => {
       const moves = mine.flatMap((r) => r.moves.filter((m) => m.phase === phase));

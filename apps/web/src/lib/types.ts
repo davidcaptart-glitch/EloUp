@@ -51,6 +51,8 @@ export interface GameSummary {
   blunders: number;
   mistakes: number;
   inaccuracies: number;
+  /** Mistakes and blunders of each kind. Missing in summaries made before 0.7. */
+  themes?: Partial<Record<ThemeId, number>>;
 }
 
 export type ThemeId =

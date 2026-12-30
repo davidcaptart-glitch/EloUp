@@ -54,6 +54,25 @@ export const MAX_ELO = 3190;
 
 const SEARCH_TIMEOUT = 120_000;
 
+// Searches somebody is waiting for on the screen. Background work gives way.
+let waited = 0;
+const idle = new Set<() => void>();
+
+/** Resolves once nobody on the screen is waiting for an engine. */
+export async function whenIdle(signal?: AbortSignal): Promise<void> {
+  while (waited && !signal?.aborted) {
+    await new Promise<void>((resolve) => {
+      const go = () => {
+        idle.delete(go);
+        signal?.removeEventListener("abort", go);
+        resolve();
+      };
+      idle.add(go);
+      signal?.addEventListener("abort", go, { once: true });
+    });
+  }
+}
+
 /** A Stockfish process. Searches run one at a time; a dead engine is replaced
  *  on the next search. All scores come out from White's point of view. */
 export class Engine {
@@ -63,7 +82,7 @@ export class Engine {
   private fail: ((e: Error) => void) | null = null;
   private tail: Promise<unknown> = Promise.resolve();
 
-  constructor(private readonly open: () => UciPort = workerPort) {}
+  constructor(private readonly open: () => UciPort = workerPort, private readonly background = false) {}
 
   search(fen: string, opts: SearchOptions): Promise<EngineLine[]> {
     return this.enqueue(fen, opts).then((r) => r.lines);
@@ -79,6 +98,12 @@ export class Engine {
   private enqueue(fen: string, opts: SearchOptions) {
     const run = this.tail.then(() => this.run(fen, opts));
     this.tail = run.catch(() => {});
+    if (!this.background) {
+      waited++;
+      void this.tail.then(() => {
+        if (!--waited) [...idle].forEach((go) => go());
+      });
+    }
     return run;
   }
 

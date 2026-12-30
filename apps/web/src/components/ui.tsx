@@ -19,6 +19,9 @@ export function formatDate(ms: number, year = true): string {
   return new Date(ms).toLocaleDateString("es", { day: "numeric", month: "short", year: year ? "numeric" : undefined });
 }
 
+/** 88.2 → "88,2" */
+export const decimal = (x: number) => String(x).replace(".", ",");
+
 /** The score as written on a scoresheet: 1, ½ or 0. */
 export function Result({ outcome }: { outcome: Outcome | null }) {
   const view = {

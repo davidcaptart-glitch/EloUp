@@ -66,7 +66,8 @@ const RECENT = 500;
 
 function Today({ username, lastSync, news }: { username: string; lastSync: number; news: boolean }) {
   const data = useReviewed(username);
-  const learned = useSettings()?.learned;
+  const settings = useSettings();
+  const learned = settings?.learned;
   const basics = useLiveQuery(async () => {
     const games = await db.games.where("[player+playedAt]").between([username, 0], [username, Infinity]).reverse().limit(RECENT).toArray();
     const due = await dueExercises(username);
@@ -86,7 +87,8 @@ function Today({ username, lastSync, news }: { username: string; lastSync: numbe
 
   const lastLoss = data!.reviewed.slice(0, 10).find((r) => r.game.outcome === "loss")?.game ?? null;
   const loading = sync.running && !basics.latest.length;
-  const [main, ...rest] = planToday({ due: basics.due, pending: basics.queued ? 0 : basics.pending, lastLoss, top: report.weaknesses[0] ?? null });
+  const waiting = !data!.reviewed.length && (basics.queued > 0 || (!!settings?.analyzeAll && basics.pending > 0));
+  const [main, ...rest] = planToday({ due: basics.due, pending: basics.queued || settings?.analyzeAll ? 0 : basics.pending, lastLoss, top: report.weaknesses[0] ?? null });
   const lesson = LESSON_LIST.find((l) => l.id === COURSE_IDS.find((id) => !learned.includes(id)));
 
   return (
@@ -112,8 +114,8 @@ function Today({ username, lastSync, news }: { username: string; lastSync: numbe
           {main.href ? <Link href={main.href} className="btn-primary mt-4 w-full">Empezar</Link> : <button className="btn-primary mt-4 w-full" onClick={() => void enqueueLatest(username, 10)}>Analizar</button>}
         </section>
       ) : (
-        <Empty title={basics.queued || loading ? "Preparando tu plan" : "Todo al día"}>
-          {basics.queued || loading
+        <Empty title={waiting || loading ? "Preparando tu plan" : "Todo al día"}>
+          {waiting || loading
             ? "Tu plan aparecerá en cuanto termine el análisis de la primera partida. Mantén la app abierta."
             : "Juega alguna partida y sincroniza para seguir."}
         </Empty>

@@ -87,7 +87,7 @@ function Games() {
     setLimit(PAGE);
   };
   const filtered = Object.values(filters).some(Boolean);
-  const todo = found.filter((g) => g.status === "new" || g.status === "error").slice(0, BATCH);
+  const todo = found.filter((g) => g.status === "error" || (g.status === "new" && (filtered || !settings.analyzeAll))).slice(0, BATCH);
 
   const select = (key: keyof Filters, label: string, rows: [string, string][]) => (
     <label className="block text-sm">
@@ -134,7 +134,7 @@ function Games() {
         </p>
         {todo.length > 0 && (
           <button className="btn-plain" onClick={() => void enqueue(todo.map((g) => g.id))}>
-            Analizar {todo.length === 1 ? "la pendiente" : `${todo.length} pendientes`}
+            {settings.analyzeAll && filtered ? "Analizar antes" : "Analizar"} {todo.length === 1 ? "la pendiente" : `${todo.length} pendientes`}
           </button>
         )}
       </div>

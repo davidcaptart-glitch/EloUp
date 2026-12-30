@@ -9,6 +9,7 @@ import SyncButton from "@/components/SyncButton";
 import { ErrorNote, Skeleton } from "@/components/ui";
 import { BASE } from "@/lib/base";
 import { createBackup, readBackup, restoreBackup } from "@/lib/backup";
+import { restartQueue, runQueue } from "@/lib/queue";
 import { playSound } from "@/lib/sound";
 import { VERSION } from "@/lib/changelog";
 import { saveSettings, type Settings } from "@/lib/db";
@@ -24,8 +25,11 @@ export default function SettingsPage() {
       <section className="space-y-4">
         <h2>Análisis</h2>
         <Choice label="Profundidad" hint="Más profundidad encuentra más, pero tarda más y gasta batería." value={s.depth} onChange={(depth) => saveSettings({ depth })} options={[[10, "Rápida"], [12, "Normal"], [14, "Alta"], [16, "Máxima"]]} />
-        <Choice label="Partidas a la vez" hint="Se aplica al empezar la próxima tanda." value={s.workers} onChange={(workers) => saveSettings({ workers })} options={[[1, "1"], [2, "2"], [4, "4"]]} />
-        <Choice label="Analizar al sincronizar" hint="Las partidas nuevas más recientes." value={s.autoAnalyze} onChange={(autoAnalyze) => saveSettings({ autoAnalyze })} options={[[0, "Ninguna"], [10, "10"], [30, "30"], [100, "100"]]} />
+        <Choice label="Partidas a la vez" hint="Más a la vez termina antes, pero calienta más el móvil." value={s.workers} onChange={(workers) => void saveSettings({ workers }).then(restartQueue)} options={[[1, "1"], [2, "2"], [4, "4"]]} />
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 text-sm font-medium">
+          <span>Analizar todas mis partidas<span className="block font-normal text-soft">Las nuevas primero y después todo tu historial, mientras la app está abierta.</span></span>
+          <input type="checkbox" className="h-5 w-5 shrink-0 accent-accent" checked={s.analyzeAll} onChange={(e) => void saveSettings({ analyzeAll: e.target.checked }).then(runQueue)} />
+        </label>
       </section>
       <section className="space-y-3">
         <h2>Tablero</h2>

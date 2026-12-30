@@ -21,6 +21,7 @@ EloUp descarga tus partidas públicas de Chess.com, las analiza con Stockfish en
 - **Análisis:** Stockfish 19 Lite en el navegador, en segundo plano y reanudable. Los análisis anteriores se conservan.
 - **Tipos de jugada:** de brillante a error grave, tuyas y del rival, con recuento y explicación.
 - **Coach:** reglas, no IA. Clasifica cada error según las opciones de ganar que cuesta y lo explica con las líneas del motor.
+- **Todo tu historial:** analiza sola todas tus partidas mientras la app está abierta y enseña tu evolución por épocas.
 - **Conceptos:** reconoce ataques dobles, clavadas, desviaciones, mates con nombre y más en las jugadas de los dos jugadores, solo cuando se pueden demostrar.
 - **Entrenar:** tus errores como ejercicios con repaso espaciado, más problemas de Lichess. Si fallas, te explica por qué, te deja rectificar y puedes seguir la partida hasta el final contra el motor.
 - **Academia:** doce áreas y 117 lecciones, de las reglas a las partidas históricas, con 37 aperturas explicadas. Cada idea se ve jugada a jugada, se prueba con «¿y si…?» y se practica. Cada apertura se juega con ayuda, de memoria y en una mini partida, y hay un buscador con más de 3000 variantes. Stockfish comprueba todas las líneas en los tests.

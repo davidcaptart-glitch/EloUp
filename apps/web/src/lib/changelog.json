@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.7.0",
+    "date": "2026-12-30",
+    "title": "Todo tu historial, sin tocar nada",
+    "changes": [
+      { "what": "EloUp analiza sola todas tus partidas", "why": "Empieza por las nuevas y sigue hacia atrás hasta la primera. Si cierras la app, continúa donde lo dejó." },
+      { "what": "Tu evolución completa en el Coach", "why": "Precisión, errores graves y Elo a lo largo del tiempo, y qué errores han mejorado o empeorado." },
+      { "what": "El análisis cede el paso", "why": "Mientras juegas o entrenas contra el motor, el historial espera para no ir más lento." },
+      { "what": "Puedes dejar el móvil trabajando", "why": "Con la opción de mantener la pantalla encendida, avanza mientras se carga." }
+    ]
+  },
+  {
     "version": "0.6.1",
     "date": "2026-12-30",
     "title": "EloUp se actualiza sola",

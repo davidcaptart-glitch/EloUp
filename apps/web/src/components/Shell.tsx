@@ -4,12 +4,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { db } from "@/lib/db";
-import { pause, resume, runQueue } from "@/lib/queue";
+import { countWork, keepAwake, pause, resume, watchQueue } from "@/lib/queue";
 import { watchAccount } from "@/lib/syncStore";
 import { applyUpdate, watchUpdates } from "@/lib/update";
 import { useQueue, useSettings } from "./hooks";
 import { Icon, Logo, type IconName } from "./icons";
+
+/** With only a few left it is not worth asking. */
+const MANY = 5;
 
 const NAV: { href: string; label: string; icon: IconName; desktopOnly?: boolean }[] = [
   { href: "/", label: "Hoy", icon: "home" },
@@ -24,9 +26,7 @@ const NAV: { href: string; label: string; icon: IconName; desktopOnly?: boolean 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   useEffect(() => {
-    // Pick up the queue left by a closed app.
-    void runQueue();
-    const stop = [watchAccount(), watchUpdates()];
+    const stop = [watchQueue(), watchAccount(), watchUpdates()];
     return () => stop.forEach((s) => s());
   }, []);
   useEffect(() => applyUpdate(), [path]);
@@ -77,37 +77,58 @@ function QueueLine() {
   return <div className="absolute inset-x-0 top-0 h-0.5 origin-left bg-[#d8bd9b] transition-transform duration-300" style={{ transform: `scaleX(${share})` }} aria-hidden="true" />;
 }
 
+/** "unas 3 horas", from the games just finished. */
+function timeLeft(ms: number): string {
+  const minutes = ms / 60_000;
+  if (minutes < 1.5) return "menos de 2 minutos";
+  if (minutes < 90) return `unos ${Math.round(minutes)} minutos`;
+  const hours = Math.round(minutes / 60);
+  return `unas ${hours} horas`;
+}
+
 /** The same with words and a button, on the screens about my games. */
 export function QueueStrip() {
   const settings = useSettings();
   const queue = useQueue();
-  const waiting = useLiveQuery(() => db.games.where({ status: "queued" }).count()) ?? 0;
-  if (!settings || !waiting) return null;
-  const parts = Object.values(queue.active);
-  const percent = parts.length ? Math.round((100 * parts.reduce((a, b) => a + b, 0)) / parts.length) : 0;
+  const work = useLiveQuery(countWork);
+  if (!settings || !work?.waiting) return null;
+  const { waiting, done } = work;
+  const { paused } = settings;
+  const working = !paused && !queue.elsewhere && !queue.problem;
+  const partial = Object.values(queue.active).reduce((a, b) => a + b, 0);
+  const total = waiting + done;
   return (
-    <div className="panel flex items-center gap-3 py-1 pl-4 pr-1" role="status">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm">
-          {settings.paused
-            ? `Análisis en pausa: ${waiting} ${waiting === 1 ? "partida pendiente" : "partidas pendientes"}`
-            : queue.elsewhere
-              ? "El análisis sigue en otra pestaña"
-              : `Analizando: ${waiting === 1 ? "queda 1 partida" : `quedan ${waiting} partidas`}`}
-        </p>
-        {!settings.paused && !queue.elsewhere && (
-          <div className="mt-1 h-1 overflow-hidden rounded-full bg-raised">
-            <div className="h-full origin-left bg-accent transition-transform duration-300" style={{ transform: `scaleX(${percent / 100})` }} />
+    <div className="panel py-1" role="status">
+      <div className="flex items-center gap-3 pl-4 pr-1">
+        <div className="min-w-0 flex-1 py-2">
+          <p className="num text-sm font-semibold">
+            {paused ? "Análisis en pausa" : queue.elsewhere ? "El análisis sigue en otra pestaña" : queue.problem ? "El análisis se ha parado" : "Analizando tus partidas"}: {done} de {total}
+          </p>
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-raised">
+            <div className="h-full origin-left bg-accent transition-transform duration-300" style={{ transform: `scaleX(${(done + partial) / total})` }} />
           </div>
-        )}
+          <p className="num mt-2 text-sm text-soft">
+            {queue.problem && !paused
+              ? `${queue.problem}. Lo intentaré otra vez cuando vuelvas a abrir la app.`
+              : working && queue.pace
+                ? `Quedan ${timeLeft(queue.pace * waiting)} con la app abierta. Sigue donde lo dejó.`
+                : "Avanza mientras la app está abierta y sigue donde lo dejó."}
+          </p>
+        </div>
+        <button
+          className="btn min-w-11 self-start px-0 text-soft hover:text-ink"
+          onClick={() => void (paused || queue.problem ? resume() : pause())}
+          aria-label={paused || queue.problem ? "Reanudar análisis" : "Pausar análisis"}
+        >
+          <Icon name={paused || queue.problem ? "play" : "pause"} />
+        </button>
       </div>
-      <button
-        className="btn min-w-11 px-0 text-soft hover:text-ink"
-        onClick={() => void (settings.paused ? resume() : pause())}
-        aria-label={settings.paused ? "Reanudar análisis" : "Pausar análisis"}
-      >
-        <Icon name={settings.paused ? "play" : "pause"} />
-      </button>
+      {working && waiting > MANY && (
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-line px-4 text-sm">
+          <span>Mantener la pantalla encendida</span>
+          <input type="checkbox" className="h-5 w-5 shrink-0 accent-accent" checked={queue.awake} onChange={(e) => keepAwake(e.target.checked)} />
+        </label>
+      )}
     </div>
   );
 }

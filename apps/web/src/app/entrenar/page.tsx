@@ -19,6 +19,9 @@ export default function Page() {
   return <Suspense fallback={<Skeleton className="h-96" />}><Train /></Suspense>;
 }
 
+/** Above this, the number discourages more than it helps. */
+const MANY = 30;
+
 function Train() {
   const settings = useSettings();
   const session = useSearchParams().get("sesion");
@@ -93,8 +96,8 @@ function Menu({ player }: { player: string }) {
       </header>
       <section className="panel flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <h2>{counts.due ? `${counts.due} ${counts.due === 1 ? "ejercicio toca" : "ejercicios tocan"} hoy` : "Nada pendiente hoy"}</h2>
-          <p className="max-w-prose text-sm text-soft">Los que falles vuelven mañana. Los que aciertes, cada vez más tarde.</p>
+          <h2>{counts.due > MANY ? `${SIZE} ejercicios para hoy` : counts.due ? `${counts.due} ${counts.due === 1 ? "ejercicio toca" : "ejercicios tocan"} hoy` : "Nada pendiente hoy"}</h2>
+          <p className="max-w-prose text-sm text-soft">{counts.due > MANY && `Tienes ${counts.due} esperando: primero los que fallaste y los de tus partidas recientes. `}Los que falles vuelven mañana. Los que aciertes, cada vez más tarde.</p>
         </div>
         {counts.due > 0 && <Link href="/entrenar/?sesion=hoy" className="btn-primary">Empezar</Link>}
       </section>
@@ -108,7 +111,7 @@ function Menu({ player }: { player: string }) {
                   <span className="block font-medium">{LESSONS[t].name}</span>
                   {weak.indexOf(t) >= 0 && weak.indexOf(t) < 3 && <span className="text-sm text-accent">Entre tus tres puntos débiles</span>}
                 </span>
-                <span className="num text-sm text-soft">{counts.byTheme.get(t) ?? 0} hoy</span>
+                <span className="num text-sm text-soft">{counts.byTheme.get(t) ?? 0}<span className="sr-only"> ejercicios</span></span>
               </Link>
             </li>
           ))}
