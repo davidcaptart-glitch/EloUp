@@ -8,7 +8,7 @@ const out = join(dirname(fileURLToPath(import.meta.url)), "../out");
 const port = Number(process.argv[2] ?? process.env.PORT ?? 3000);
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-  ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png",
+  ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".md": "text/plain; charset=utf-8",
   ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".txt": "text/plain; charset=utf-8",
 };
 

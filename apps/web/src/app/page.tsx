@@ -69,7 +69,10 @@ function Today({ username, lastSync }: { username: string; lastSync: number }) {
           <h1>Hoy</h1>
           <p className="text-sm text-soft">{username}{lastSync > 0 && `, sincronizado el ${formatDate(lastSync, false)}`}</p>
         </div>
-        <SyncButton username={username} />
+        <div className="flex items-start gap-2">
+          <SyncButton username={username} />
+          <Link href="/ajustes/" className="btn-plain min-w-11 px-0 md:hidden" aria-label="Ajustes"><Icon name="settings" /></Link>
+        </div>
       </header>
 
       <section aria-label="Plan de hoy">
@@ -104,6 +107,12 @@ function Today({ username, lastSync }: { username: string; lastSync: number }) {
           </Empty>
         )}
       </section>
+
+      <Link href="/academia/" className="panel flex items-center gap-4 px-4 py-4 hover:bg-raised/60">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-raised"><Icon name="academy" /></span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold">Aprende teoría</span><span className="block text-sm text-soft">Aperturas, tácticas, mates y finales</span></span>
+        <Icon name="next" className="h-5 w-5 shrink-0 text-soft" />
+      </Link>
 
       <section>
         <div className="mb-2 flex items-baseline justify-between">

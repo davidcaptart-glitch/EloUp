@@ -35,6 +35,12 @@ export interface Settings {
   /** How many of the latest games to queue after a sync. 0 disables it. */
   autoAnalyze: number;
   boardTheme: string;
+  pieceSet: string;
+  sound: boolean;
+  /** Strength of the engine when a game is played on. 0: like my opponent. */
+  rivalElo: number;
+  /** Finished lessons of the academy. */
+  learned: string[];
   paused: boolean;
   lastSync: number;
 }
@@ -44,7 +50,11 @@ export const DEFAULT_SETTINGS: Settings = {
   depth: 12,
   workers: 1,
   autoAnalyze: 10,
-  boardTheme: "eloup",
+  boardTheme: "wood",
+  pieceSet: "celtic",
+  sound: true,
+  rivalElo: 0,
+  learned: [],
   paused: false,
   lastSync: 0,
 };

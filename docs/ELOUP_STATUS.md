@@ -19,6 +19,15 @@ Consecuencias: los datos no se sincronizan entre dispositivos (hay copia exporta
 - Una táctica solo se nombra si la línea del motor gana material o da mate. Si no, se usa una etiqueta general.
 - El PGN recibido no se modifica y los análisis antiguos no se borran.
 
+## Segunda entrega
+
+- `lib/guide.ts` juzga cada jugada mientras se juega y da el problema sin revelar la solución. `components/Guided.tsx` lo usan los ejercicios, `/jugar/` y la academia.
+- El rival juega con `UCI_LimitStrength`. Su nivel es aproximado y no equivale al Elo de Chess.com.
+- `lib/quality.ts` pone nombre a cada jugada a partir del análisis guardado, sin volver a analizar. Los criterios son propios: Chess.com no publica los suyos.
+- En los finales ganados solo se avisa si se pierde la victoria, porque la evaluación oscila.
+- `lib/academy.ts` contiene la teoría. `tests/academy.test.ts` comprueba con el motor que las líneas son legales y correctas.
+- Los tableros se generan con `scripts/boards.py` y los sonidos se sintetizan en `lib/sound.ts`.
+
 ## Problemas de la auditoría resueltos
 
 Meses perdidos al sincronizar (A2), ejercicios irresolubles (A3), versión vulnerable de Next (A4), errores del rival en mis ejercicios (B1), mates y umbrales (B2, B3), intentos fallidos sin registrar (B6), cola perdida al reiniciar (B7), posiciones ilegales (B8), claves y CORS (B9, B10), historial (C2), PGN original (C3), mates ocultos (C8) y variantes (C9). El resto pertenecía a la API retirada.
@@ -35,4 +44,5 @@ Siguen en el historial de git y, la parte de servidor, en `apps/api`.
 
 - Medir velocidad y batería en móviles reales, y probar en iPhone.
 - Fase 2: afinar detectores (piezas sobrecargadas, jugadas intermedias, estructura de peones).
-- Academia y laboratorio de aperturas.
+- Más variantes por apertura y avisar cuando una partida propia se sale de la teoría.
+- Guardar una partida en curso contra el motor: hoy se pierde al cerrar la app.

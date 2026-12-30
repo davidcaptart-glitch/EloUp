@@ -1,18 +1,48 @@
 "use client";
 
 import { Chess, type Square } from "chess.js";
-import { useMemo, useState } from "react";
-import { Chessboard, defaultPieces } from "react-chessboard";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Chessboard } from "react-chessboard";
+import { BASE } from "@/lib/base";
 import { scoreLabel, winChance } from "@/lib/score";
+import { playSound, soundOf } from "@/lib/sound";
 import type { Color, Score } from "@/lib/types";
+import type { Quality } from "@/lib/quality";
 import { useSettings } from "./hooks";
+import { QualityMark } from "./Quality";
 
-export const BOARD_THEMES: Record<string, { label: string; light: string; dark: string }> = {
-  eloup: { label: "EloUp", light: "#e3e9f5", dark: "#7690bf" },
-  green: { label: "Verde", light: "#ebecd0", dark: "#6f9254" },
-  wood: { label: "Madera", light: "#f0d9b5", dark: "#b58863" },
-  grey: { label: "Gris", light: "#dcdee2", dark: "#8b919c" },
+/** Textures live in public/boards (scripts/boards.py). `frame` is the rim that
+ *  carries the coordinates. */
+export const BOARD_THEMES: Record<string, { label: string; dark: string; frame: string }> = {
+  wood: { label: "Nogal", dark: "#74421f", frame: "linear-gradient(145deg,#6b3f22,#3d2110 55%,#54301a)" },
+  green: { label: "Torneo", dark: "#476d40", frame: "linear-gradient(145deg,#3f5e3a,#223620 55%,#30492c)" },
+  eloup: { label: "Azul", dark: "#3f5f94", frame: "linear-gradient(145deg,#35507f,#1c2c4a 55%,#294066)" },
+  grey: { label: "Mármol", dark: "#545d68", frame: "linear-gradient(145deg,#59626d,#2d333b 55%,#434b55)" },
+  night: { label: "Ébano", dark: "#3c302e", frame: "linear-gradient(145deg,#453735,#1d1615 55%,#322725)" },
 };
+
+/** Free piece sets in public/pieces; authors and licences in its LICENSES.md. */
+export const PIECE_SETS: Record<string, string> = {
+  celtic: "Staunton",
+  spatial: "Moderno",
+  fantasy: "Medieval",
+  merida: "Clásico",
+  cburnett: "Diagrama",
+  rhosgfx: "Terracota",
+};
+
+const CODES = ["w", "b"].flatMap((c) => ["K", "Q", "R", "B", "N", "P"].map((p) => c + p));
+
+export function pieceUrl(set: string, code: string): string {
+  return `${BASE}/pieces/${set in PIECE_SETS ? set : "celtic"}/${code}.svg`;
+}
+
+function piecesOf(set: string) {
+  return Object.fromEntries(CODES.map((code) => [code, () => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={pieceUrl(set, code)} alt="" draggable={false} className="pointer-events-none h-full w-full drop-shadow-[0_2px_1.5px_rgba(0,0,0,.42)]" />
+  )]));
+}
 
 export interface BoardArrow {
   uci: string;
@@ -28,28 +58,44 @@ interface Props {
   arrows?: BoardArrow[];
   /** Omit for a read-only board. Return false to reject the move. */
   onMove?: (uci: string) => boolean | void;
+  /** Square to point at, for hints. */
+  hint?: string | null;
+  /** Grade of the last move, pinned to its square. */
+  quality?: Quality;
   /** Tint of the last move's squares. */
   tone?: "neutral" | "good" | "bad";
 }
 
-export default function Board({ fen, orientation = "w", lastMove, arrows = [], onMove, tone = "neutral" }: Props) {
-  const theme = BOARD_THEMES[useSettings()?.boardTheme ?? "eloup"] ?? BOARD_THEMES.eloup;
+export default function Board({ fen, orientation = "w", lastMove, arrows = [], onMove, hint, quality, tone = "neutral" }: Props) {
+  const settings = useSettings();
+  const themeId = settings && settings.boardTheme in BOARD_THEMES ? settings.boardTheme : "wood";
+  const theme = BOARD_THEMES[themeId];
+  const set = settings?.pieceSet ?? "celtic";
+  const pieces = useMemo(() => piecesOf(set), [set]);
   const [picked, setPicked] = useState<{ square: Square; fen: string } | null>(null);
   const [promotion, setPromotion] = useState<{ from: string; to: string; fen: string } | null>(null);
   const chess = useMemo(() => new Chess(fen), [fen]);
+  const heard = useRef(fen);
+  const muted = settings?.sound === false;
+  useEffect(() => {
+    const sound = lastMove && heard.current !== fen ? soundOf(heard.current, lastMove, fen) : null;
+    heard.current = fen;
+    if (sound && !muted) playSound(sound);
+  }, [fen, lastMove, muted]);
   const from = picked?.fen === fen ? picked.square : null;
   const targets = useMemo(() => (from ? chess.moves({ square: from, verbose: true }) : []), [chess, from]);
 
   const styles: Record<string, React.CSSProperties> = {};
   if (lastMove) {
-    const color = { neutral: "rgba(255, 201, 60, .5)", good: "rgba(40, 180, 120, .55)", bad: "rgba(230, 60, 70, .55)" }[tone];
+    const color = { neutral: "rgba(255, 214, 64, .48)", good: "rgba(40, 180, 120, .55)", bad: "rgba(230, 60, 70, .55)" }[tone];
     for (const s of [lastMove.slice(0, 2), lastMove.slice(2, 4)]) styles[s] = { boxShadow: `inset 0 0 0 100px ${color}` };
   }
   if (chess.inCheck()) {
     const king = chess.findPiece({ type: "k", color: chess.turn() })[0];
     styles[king] = { background: "radial-gradient(circle, rgba(230,40,50,.95) 20%, rgba(230,40,50,0) 72%)" };
   }
-  if (from) styles[from] = { boxShadow: "inset 0 0 0 100px rgba(41, 82, 214, .45)" };
+  if (hint) styles[hint] = { boxShadow: "inset 0 0 0 4px rgba(255, 214, 64, .95), inset 0 0 0 100px rgba(255, 214, 64, .35)" };
+  if (from) styles[from] = { boxShadow: "inset 0 0 0 100px rgba(255, 214, 64, .55)" };
   for (const m of targets) {
     styles[m.to] = {
       ...styles[m.to],
@@ -79,20 +125,20 @@ export default function Board({ fen, orientation = "w", lastMove, arrows = [], o
   }
 
   return (
-    <div className="relative aspect-square w-full touch-manipulation select-none overflow-hidden rounded-md">
+    <div className="relative w-full touch-manipulation select-none rounded-lg p-[3.4%] shadow-[0_10px_28px_-8px_rgba(15,12,10,.55),0_2px_6px_rgba(15,12,10,.3)]" style={{ background: theme.frame }}>
+    <Coordinates orientation={orientation} />
+    <div className="relative aspect-square overflow-hidden rounded-[2px] ring-1 ring-black/45" style={{ background: `${theme.dark} url(${BASE}/boards/${themeId}.webp) 0 0 / 100% 100%` }}>
       <Chessboard
         options={{
           id: "eloup",
           position: fen,
+          pieces,
           boardOrientation: orientation === "w" ? "white" : "black",
-          lightSquareStyle: { backgroundColor: theme.light },
-          darkSquareStyle: { backgroundColor: theme.dark },
-          lightSquareNotationStyle: { color: "#3c4a68", fontWeight: 600 },
-          darkSquareNotationStyle: { color: "#ffffff", fontWeight: 600 },
-          alphaNotationStyle: { fontSize: 10, position: "absolute", bottom: 1, right: 3 },
-          numericNotationStyle: { fontSize: 10, position: "absolute", top: 1, left: 2 },
+          lightSquareStyle: { backgroundColor: "transparent" },
+          darkSquareStyle: { backgroundColor: "transparent" },
+          showNotation: false,
           squareStyles: styles,
-          animationDurationInMs: 160,
+          animationDurationInMs: 200,
           allowDragging: !!onMove,
           allowDrawingArrows: false,
           dragActivationDistance: 4,
@@ -102,11 +148,15 @@ export default function Board({ fen, orientation = "w", lastMove, arrows = [], o
           onSquareClick: ({ square }) => onSquare(square),
         }}
       />
+      {quality && lastMove && (
+        <span className="pointer-events-none absolute z-10 grid h-[5.6%] w-[5.6%]" style={badgeAt(lastMove.slice(2, 4), orientation)}>
+          <QualityMark quality={quality} className="h-full w-full text-[clamp(9px,1.6vw,15px)] shadow-[0_1px_4px_rgba(0,0,0,.5)] ring-1 ring-white/80" />
+        </span>
+      )}
       {promotion?.fen === fen && (
         <div className="absolute inset-0 z-20 grid place-items-center bg-ink/50" role="dialog" aria-label="Elige la pieza de coronación" onClick={() => setPromotion(null)}>
           <div className="flex gap-1 rounded-xl bg-surface p-2">
             {(["q", "r", "b", "n"] as const).map((p) => {
-              const Piece = defaultPieces[`${chess.turn()}${p.toUpperCase()}`];
               return (
                 <button
                   key={p}
@@ -117,7 +167,7 @@ export default function Board({ fen, orientation = "w", lastMove, arrows = [], o
                     onMove?.(promotion.from + promotion.to + p);
                   }}
                 >
-                  <Piece />
+                  {pieces[`${chess.turn()}${p.toUpperCase()}`]()}
                 </button>
               );
             })}
@@ -125,7 +175,30 @@ export default function Board({ fen, orientation = "w", lastMove, arrows = [], o
         </div>
       )}
     </div>
+    </div>
   );
+}
+
+function Coordinates({ orientation }: { orientation: Color }) {
+  const files = [..."abcdefgh"];
+  const ranks = [..."87654321"];
+  if (orientation === "b") { files.reverse(); ranks.reverse(); }
+  const text = "text-[clamp(8px,2.3cqw,14px)] font-semibold leading-none text-white/75";
+  return (
+    <div className="pointer-events-none absolute inset-0 [container-type:inline-size]" aria-hidden="true">
+      <div className={`absolute inset-x-[3.4%] bottom-0 flex h-[3.4%] items-center ${text}`}>{files.map((f) => <span key={f} className="flex-1 text-center">{f}</span>)}</div>
+      <div className={`absolute inset-y-[3.4%] left-0 flex w-[3.4%] flex-col ${text}`}>{ranks.map((r) => <span key={r} className="grid flex-1 place-items-center">{r}</span>)}</div>
+    </div>
+  );
+}
+
+/** Top right corner of a square, kept inside the board. */
+function badgeAt(square: string, orientation: Color): React.CSSProperties {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  const col = orientation === "w" ? file : 7 - file;
+  const row = orientation === "w" ? 7 - rank : rank;
+  return { left: `${Math.min(col * 12.5 + 8.6, 94)}%`, top: `${Math.max(row * 12.5 - 1.8, 0.4)}%` };
 }
 
 /** White's winning chances as a bar beside the board. */

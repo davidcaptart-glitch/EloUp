@@ -19,9 +19,12 @@ EloUp descarga tus partidas públicas de Chess.com, las analiza con Stockfish en
 
 - **Partidas:** sincroniza Chess.com mes a mes, reintenta los meses que fallan, importa PGN y filtra por rival, fecha, resultado, color, ritmo y apertura.
 - **Análisis:** Stockfish 19 Lite en el navegador, en segundo plano y reanudable. Los análisis anteriores se conservan.
+- **Tipos de jugada:** de brillante a error grave, tuyas y del rival, con recuento y explicación.
 - **Coach:** reglas, no IA. Clasifica cada error según las opciones de ganar que cuesta y lo explica con las líneas del motor.
-- **Entrenar:** tus errores como ejercicios con repaso espaciado, más problemas de Lichess.
-- **Tablero:** carga cualquier FEN o PGN y analízalo.
+- **Entrenar:** tus errores como ejercicios con repaso espaciado, más problemas de Lichess. Si fallas, te explica por qué, te deja rectificar y puedes seguir la partida hasta el final contra el motor.
+- **Academia:** doce aperturas, tácticas, mates con nombre, estrategia y finales. Stockfish comprueba todas las líneas en los tests.
+- **Tablero:** cinco acabados, seis juegos de piezas y sonido.
+- **Análisis libre:** carga cualquier FEN o PGN y analízalo.
 
 Los datos viven solo en el dispositivo. Guarda una copia desde Ajustes para no perderlos o llevarlos a otro.
 
@@ -48,4 +51,4 @@ Cada push a `main` pasa los tests y publica la landing y la app en GitHub Pages.
 
 ## Licencia y créditos
 
-El código es [MIT](LICENSE), a partir de [chess-coach](https://github.com/PrestonYadegar/chess-coach) de Preston Yadegar. La app incluye [Stockfish.js](https://github.com/nmrugg/stockfish.js) sin modificar, con licencia GPLv3; su código fuente está en ese repositorio. Aperturas y problemas de [Lichess](https://lichess.org) (CC0). EloUp no está afiliada a Chess.com ni a Lichess.
+El código es [MIT](LICENSE), a partir de [chess-coach](https://github.com/PrestonYadegar/chess-coach) de Preston Yadegar. La app incluye [Stockfish.js](https://github.com/nmrugg/stockfish.js) sin modificar, con licencia GPLv3; su código fuente está en ese repositorio. Los juegos de piezas son de varios autores y conservan su [licencia](apps/web/public/pieces/LICENSES.md) (MIT, GPL y CC0). Aperturas y problemas de [Lichess](https://lichess.org) (CC0). EloUp no está afiliada a Chess.com ni a Lichess.

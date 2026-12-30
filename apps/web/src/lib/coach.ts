@@ -246,9 +246,18 @@ function mateIn(mate: number | null): string {
   return mate ? `mate en ${Math.abs(mate)}` : "un mate forzado";
 }
 
+type Explainable = Pick<MoveAnalysis, "uci" | "best" | "reply" | "before" | "after" | "theme">;
+
 /** Why a move was wrong, in words backed by the stored engine lines. */
-export function explainMove(m: MoveAnalysis, fen: string): string[] {
-  const out: string[] = [];
+export function explainMove(m: Explainable, fen: string): string[] {
+  const { problem, solution } = explainParts(m, fen);
+  return [problem, solution].filter((t): t is string => !!t);
+}
+
+/** `problem` never gives the right move away; `solution` does. */
+export function explainParts(m: Explainable, fen: string): { problem: string | null; solution: string | null } {
+  let problem: string | null = null;
+  let solution: string | null = null;
   // Mates are shown to the end when the stored line reaches it.
   const length = (mating: boolean) => (mating ? 9 : 5);
   const best = lineToSan(fen, m.best, length(m.before.mate != null)).map(figurine);
@@ -271,7 +280,7 @@ export function explainMove(m: MoveAnalysis, fen: string): string[] {
       calculation: `Pierde material en pocas jugadas: ${line}.`,
       king_safety: `Debilita a tu rey. La respuesta fuerte es ${reply[0]}.`,
     };
-    out.push(text[t.id] ?? `La respuesta fuerte del rival es ${reply[0]}.`);
+    problem = text[t.id] ?? `La respuesta fuerte del rival es ${reply[0]}.`;
   }
   if (best.length) {
     const line = best.join(" ");
@@ -285,9 +294,9 @@ export function explainMove(m: MoveAnalysis, fen: string): string[] {
       discovered: `Tenías un ataque a la descubierta: ${line}.`,
       calculation: `Tenías una línea que ganaba material: ${line}.`,
     };
-    out.push((t?.side === "missed" && missed[t.id]) || `Lo mejor era ${line}.`);
+    solution = (t?.side === "missed" && missed[t.id]) || `Lo mejor era ${line}.`;
   }
-  return out;
+  return { problem, solution };
 }
 
 export interface Comment {

@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { commentGame, explainMove, opponentOf } from "@/lib/coach";
 import { figurine, moveNumber, movesOf } from "@/lib/chess";
 import { db } from "@/lib/db";
+import { gradeMoves, QUALITY, type Quality } from "@/lib/quality";
+import { loadBook, type OpeningBook } from "@/lib/openings";
 import { LESSONS } from "@/lib/lessons";
 import { enqueue } from "@/lib/queue";
 import { scoreLabel, winChance } from "@/lib/score";
@@ -14,6 +16,7 @@ import Board, { EvalBar, type BoardArrow } from "./Board";
 import EnginePanel from "./EnginePanel";
 import EvalGraph from "./EvalGraph";
 import { useEngineLines, useQueue } from "./hooks";
+import { QualityMark, QualityTable } from "./Quality";
 import { BranchNotice, MoveControls } from "./MoveControls";
 import { Empty, ErrorNote, formatDate, Result, SEVERITY, Skeleton, TIME_CLASS } from "./ui";
 import { useExplorer, type MainMove } from "./useExplorer";
@@ -87,6 +90,10 @@ function Loaded({ game, analysis, main, initialPly }: { game: Game; analysis?: A
   const orientation = (game.myColor ?? "w") === "w" !== flipped ? "w" : "b";
   const moves = analysis?.moves;
   const current = !ex.branch.active && ex.ply >= 0 ? moves?.[ex.ply] : undefined;
+  const [book, setBook] = useState<OpeningBook | null>(null);
+  useEffect(() => void loadBook().then(setBook, () => {}), []);
+  const grades = useMemo(() => (moves ? gradeMoves(moves, book) : null), [moves, book]);
+  const quality = current && grades ? grades[ex.ply] : undefined;
   const review = useMemo(() => (moves && game.myColor ? commentGame({ game, moves }) : null), [game, moves]);
 
   const score = live.lines[0] ?? current?.after ?? (ex.ply < 0 && !ex.branch.active ? moves?.[0]?.before : undefined) ?? null;
@@ -115,7 +122,7 @@ function Loaded({ game, analysis, main, initialPly }: { game: Game; analysis?: A
           {side(orientation === "w" ? "b" : "w")}
           <div className="flex gap-1.5">
             <EvalBar score={score} orientation={orientation} />
-            <Board fen={ex.fen} orientation={orientation} lastMove={ex.last} arrows={arrows} onMove={ex.move} tone={bad ? "bad" : "neutral"} />
+            <Board fen={ex.fen} orientation={orientation} lastMove={ex.last} arrows={arrows} onMove={ex.move} quality={quality} tone={bad ? "bad" : "neutral"} />
           </div>
           {side(orientation)}
           <MoveControls ex={ex} total={main.length} onFlip={() => setFlipped(!flipped)} />
@@ -125,8 +132,10 @@ function Loaded({ game, analysis, main, initialPly }: { game: Game; analysis?: A
           <BranchNotice ex={ex} />
           {moves ? (
             <>
-              {bad && <MoveNote key={ex.ply} move={current} fen={main[ex.ply].before} mine={(ex.ply % 2 === 0) === (game.myColor === "w")} onTry={() => ex.seek(ex.ply - 1)} />}
+              {current && !bad && quality && <GoodNote key={ex.ply} san={current.san} ply={ex.ply} quality={quality} />}
+              {bad && <MoveNote key={ex.ply} quality={quality} move={current} fen={main[ex.ply].before} mine={(ex.ply % 2 === 0) === (game.myColor === "w")} tryHref={`/jugar/?id=${encodeURIComponent(game.id)}&jugada=${ex.ply}`} />}
               <EvalGraph moves={moves} color={game.myColor ?? "w"} ply={ex.ply} onSeek={ex.seek} />
+              {grades && game.myColor && <QualityTable grades={grades} me={game.myColor} ply={ex.ply} onSeek={ex.seek} />}
               {review && !bad && (
                 <section className="panel p-4">
                   <h2>Tu entrenador</h2>
@@ -148,7 +157,7 @@ function Loaded({ game, analysis, main, initialPly }: { game: Game; analysis?: A
             <Pending game={game} />
           )}
           <EnginePanel fen={ex.fen} on={engineOn} onToggle={() => setEngineOn(!engineOn)} live={live} onPlay={ex.move} />
-          <MoveList main={main} analysis={analysis} ply={ex.branch.active ? null : ex.ply} onSeek={ex.seek} />
+          <MoveList main={main} grades={grades} analysis={analysis} ply={ex.branch.active ? null : ex.ply} onSeek={ex.seek} />
           {analysis && (
             <p className="px-1 text-xs text-soft">
               Analizada con {analysis.engine}, profundidad {analysis.depth}, el {formatDate(analysis.createdAt)}.{" "}
@@ -170,20 +179,33 @@ function formatClock(s: number) {
   return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 }
 
-function MoveNote({ move, fen, mine, onTry }: { move: Analysis["moves"][number]; fen: string; mine: boolean; onTry: () => void }) {
+function GoodNote({ san, ply, quality }: { san: string; ply: number; quality: Quality }) {
+  return (
+    <section className="panel flex items-center gap-3 p-4" aria-live="polite">
+      <QualityMark quality={quality} className="h-8 w-8 text-sm" />
+      <div>
+        <h2>{moveNumber(ply)} {figurine(san)} · {QUALITY[quality].label}</h2>
+        <p className="text-sm text-soft">{QUALITY[quality].meaning}</p>
+      </div>
+    </section>
+  );
+}
+
+function MoveNote({ quality, move, fen, mine, tryHref }: { quality?: Quality; move: Analysis["moves"][number]; fen: string; mine: boolean; tryHref: string }) {
   const s = SEVERITY[move.severity];
   const color = move.ply % 2 === 0 ? "w" : "b";
   return (
     <section className="panel p-4" aria-live="polite">
-      <h2 className={s.text}>
-        {moveNumber(move.ply)} {figurine(move.san)}{s.mark} {s.label}
+      <h2 className={`flex items-center gap-2 ${s.text}`}>
+        {quality && <QualityMark quality={quality} className="h-7 w-7 text-xs" />}
+        {moveNumber(move.ply)} {figurine(move.san)} · {quality ? QUALITY[quality].label : s.label}
       </h2>
       {explainMove(move, fen).map((t) => <p key={t} className="mt-1 text-sm">{t}</p>)}
       <p className="num mt-1 text-sm text-soft">
         {mine ? "Tus" : "Sus"} opciones: {Math.round(winChance(move.before, color))} % → {Math.round(winChance(move.after, color))} %. Evaluación {scoreLabel(move.after)}.
       </p>
       {mine && move.theme && <p className="mt-2 text-sm"><span className="font-semibold">Recuerda: </span>{LESSONS[move.theme.id].trick}</p>}
-      {mine && <button className="btn-plain mt-3" onClick={onTry}>Volver a la posición y buscar otra</button>}
+      {mine && <Link className="btn-primary mt-3 w-full" href={tryHref}>Corregirla y seguir la partida</Link>}
     </section>
   );
 }
@@ -205,7 +227,7 @@ function Pending({ game }: { game: Game }) {
   );
 }
 
-function MoveList({ main, analysis, ply, onSeek }: { main: MainMove[]; analysis?: Analysis; ply: number | null; onSeek: (p: number) => void }) {
+function MoveList({ main, grades, analysis, ply, onSeek }: { main: MainMove[]; grades: Quality[] | null; analysis?: Analysis; ply: number | null; onSeek: (p: number) => void }) {
   const box = useRef<HTMLOListElement>(null);
   useEffect(() => {
     // Scroll the list only, never the page.
@@ -221,9 +243,10 @@ function MoveList({ main, analysis, ply, onSeek }: { main: MainMove[]; analysis?
       <button
         onClick={() => onSeek(i)}
         aria-current={ply === i ? "true" : undefined}
-        className={`min-h-9 flex-1 rounded px-2 text-left ${ply === i ? "bg-accent text-on-accent" : `${s.text} hover:bg-raised`} ${s.mark ? "font-semibold" : ""}`}
+        className={`flex min-h-9 flex-1 items-center gap-1.5 rounded px-2 text-left ${ply === i ? "bg-accent text-on-accent" : `${s.text} hover:bg-raised`} ${s.mark ? "font-semibold" : ""}`}
       >
-        {figurine(m.san)}{s.mark}
+        {grades && <QualityMark quality={grades[i]} className="h-4 w-4 text-[8px]" />}
+        {figurine(m.san)}
       </button>
     );
   };

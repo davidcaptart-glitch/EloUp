@@ -3,6 +3,7 @@ const PATHS = {
   games: "M4 5h16M4 12h16M4 19h10",
   train: "M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
   coach: "M4 19V9M10 19V5M16 19v-7M21 19H3",
+  academy: "M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14",
   settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
   board: "M4 4h16v16H4zM12 4v16M4 12h16",
   sync: "M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5",

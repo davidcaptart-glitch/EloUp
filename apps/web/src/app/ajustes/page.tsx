@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BOARD_THEMES } from "@/components/Board";
+import { BOARD_THEMES, PIECE_SETS, pieceUrl } from "@/components/Board";
 import { useSettings } from "@/components/hooks";
 import Install from "@/components/Install";
 import SyncButton from "@/components/SyncButton";
 import { ErrorNote, Skeleton } from "@/components/ui";
 import { BASE } from "@/lib/base";
 import { createBackup, readBackup, restoreBackup } from "@/lib/backup";
+import { playSound } from "@/lib/sound";
 import { saveSettings, type Settings } from "@/lib/db";
 
 export default function SettingsPage() {
@@ -28,21 +29,36 @@ export default function SettingsPage() {
         <h2>Tablero</h2>
         <div className="flex flex-wrap gap-2">
           {Object.entries(BOARD_THEMES).map(([id, t]) => (
-            <button key={id} aria-pressed={s.boardTheme === id} onClick={() => void saveSettings({ boardTheme: id })} className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium ${s.boardTheme === id ? "bg-accent text-on-accent" : "bg-surface hover:bg-raised"}`}>
-              <span className="grid h-6 w-6 grid-cols-2 overflow-hidden rounded" aria-hidden="true">
-                {[t.light, t.dark, t.dark, t.light].map((c, i) => <span key={i} style={{ background: c }} />)}
-              </span>
+            <button key={id} aria-pressed={s.boardTheme === id} onClick={() => void saveSettings({ boardTheme: id })} className={`w-[5.5rem] rounded-lg p-1.5 text-sm font-medium ${s.boardTheme === id ? "bg-accent text-on-accent" : "bg-surface hover:bg-raised"}`}>
+              <span className="mb-1 block aspect-square rounded" style={{ background: `url(${BASE}/boards/${id}.webp) 0 0 / 400% 400%` }} aria-hidden="true" />
               {t.label}
             </button>
           ))}
         </div>
+        <h3 className="pt-2 text-sm font-medium">Piezas</h3>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(PIECE_SETS).map(([id, label]) => (
+            <button key={id} aria-pressed={s.pieceSet === id} onClick={() => void saveSettings({ pieceSet: id })} className={`rounded-lg p-1.5 text-sm font-medium ${s.pieceSet === id ? "bg-accent text-on-accent" : "bg-surface hover:bg-raised"}`}>
+              <span className="mb-1 flex rounded bg-[#c39a6b]" aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {["wN", "bQ"].map((p) => <img key={p} src={pieceUrl(id, p)} alt="" className="h-12 w-12" />)}
+              </span>
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-medium">
+          Sonido de las piezas
+          <input type="checkbox" className="h-5 w-5 accent-accent" checked={s.sound} onChange={(e) => { void saveSettings({ sound: e.target.checked }); if (e.target.checked) playSound("move"); }} />
+        </label>
+        <Choice label="Rival al seguir una partida" hint="El nivel del motor cuando juegas contra él. Es aproximado." value={s.rivalElo} onChange={(rivalElo) => saveSettings({ rivalElo })} options={[[0, "Como el mío"], [1400, "1400"], [1900, "1900"], [3190, "Máximo"]]} />
       </section>
       <BackupSection />
       <section className="space-y-2 text-sm text-soft">
         <h2 className="text-ink">Acerca de</h2>
         <p>EloUp no envía tus partidas a ningún servidor. Solo consulta Chess.com para descargarlas y Lichess para añadir problemas.</p>
         <p>
-          Basado en <a className="underline" href="https://github.com/PrestonYadegar/chess-coach">chess-coach</a> (MIT). Motor: <a className="underline" href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> (<a className="underline" href={`${BASE}/engine/LICENSE.txt`}>GPLv3</a>). Aperturas y problemas: Lichess (CC0).
+          Basado en <a className="underline" href="https://github.com/PrestonYadegar/chess-coach">chess-coach</a> (MIT). Motor: <a className="underline" href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> (<a className="underline" href={`${BASE}/engine/LICENSE.txt`}>GPLv3</a>). Aperturas y problemas: Lichess (CC0). Piezas de <a className="underline" href={`${BASE}/pieces/LICENSES.md`}>varios autores</a>.
         </p>
       </section>
     </div>

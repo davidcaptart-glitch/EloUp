@@ -42,9 +42,15 @@ export function parseInfo(line: string): { depth: number; rank: number; cp: numb
 export interface SearchOptions {
   depth: number;
   multipv?: number;
+  /** Play at about this rating. Only for choosing a rival's move. */
+  elo?: number;
   signal?: AbortSignal;
   onLines?: (lines: EngineLine[], depth: number) => void;
 }
+
+/** Range of Stockfish's UCI_Elo option. */
+const MIN_ELO = 1320;
+export const MAX_ELO = 3190;
 
 const SEARCH_TIMEOUT = 120_000;
 
@@ -60,6 +66,17 @@ export class Engine {
   constructor(private readonly open: () => UciPort = workerPort) {}
 
   search(fen: string, opts: SearchOptions): Promise<EngineLine[]> {
+    return this.enqueue(fen, opts).then((r) => r.lines);
+  }
+
+  /** The move the engine would play, weakened to `elo` if given. */
+  async pick(fen: string, opts: SearchOptions): Promise<string> {
+    const { best } = await this.enqueue(fen, opts);
+    if (!best) throw new Error("La partida ya ha terminado");
+    return best;
+  }
+
+  private enqueue(fen: string, opts: SearchOptions) {
     const run = this.tail.then(() => this.run(fen, opts));
     this.tail = run.catch(() => {});
     return run;
@@ -98,13 +115,13 @@ export class Engine {
     return this.ready;
   }
 
-  private async run(fen: string, opts: SearchOptions): Promise<EngineLine[]> {
+  private async run(fen: string, opts: SearchOptions): Promise<{ lines: EngineLine[]; best: string | null }> {
     opts.signal?.throwIfAborted();
     const chess = assertPlayable(fen);
     // The result is known without searching once the game is over.
     // A finished mate is stored as ±1 so the sign still says who won.
-    if (chess.isCheckmate()) return [{ cp: null, mate: chess.turn() === "w" ? -1 : 1, pv: [] }];
-    if (chess.isStalemate() || chess.isInsufficientMaterial()) return [{ cp: 0, mate: null, pv: [] }];
+    if (chess.isCheckmate()) return { lines: [{ cp: null, mate: chess.turn() === "w" ? -1 : 1, pv: [] }], best: null };
+    if (chess.isStalemate() || chess.isInsufficientMaterial()) return { lines: [{ cp: 0, mate: null, pv: [] }], best: null };
     await this.start();
     opts.signal?.throwIfAborted();
     const port = this.port;
@@ -112,6 +129,8 @@ export class Engine {
 
     const sign = turnOf(fen) === "w" ? 1 : -1;
     const lines: EngineLine[] = [];
+    let best: string | null = null;
+    const weak = opts.elo != null && opts.elo < MAX_ELO;
     const stop = () => port.send("stop");
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -122,7 +141,10 @@ export class Engine {
           this.close();
         }, SEARCH_TIMEOUT);
         this.listener = (line) => {
-          if (line.startsWith("bestmove")) return resolve();
+          if (line.startsWith("bestmove")) {
+            best = line.split(/\s+/)[1] ?? null;
+            return resolve();
+          }
           const info = parseInfo(line);
           if (!info) return;
           lines[info.rank - 1] = {
@@ -134,6 +156,8 @@ export class Engine {
         };
         opts.signal?.addEventListener("abort", stop, { once: true });
         port.send(`setoption name MultiPV value ${opts.multipv ?? 1}`);
+        port.send(`setoption name UCI_LimitStrength value ${weak}`);
+        if (weak) port.send(`setoption name UCI_Elo value ${Math.max(MIN_ELO, Math.round(opts.elo!))}`);
         port.send(`position fen ${fen}`);
         port.send(`go depth ${opts.depth}`);
       });
@@ -146,6 +170,6 @@ export class Engine {
     // A stopped search is shallower than asked for: never store it as complete.
     opts.signal?.throwIfAborted();
     if (!lines.length) throw new Error("El motor no devolvió ninguna línea");
-    return lines;
+    return { lines, best };
   }
 }

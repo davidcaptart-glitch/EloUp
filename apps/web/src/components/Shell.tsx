@@ -15,9 +15,10 @@ const NAV: { href: string; label: string; icon: IconName; desktopOnly?: boolean 
   { href: "/", label: "Hoy", icon: "home" },
   { href: "/partidas/", label: "Partidas", icon: "games" },
   { href: "/entrenar/", label: "Entrenar", icon: "train" },
+  { href: "/academia/", label: "Academia", icon: "academy" },
   { href: "/coach/", label: "Coach", icon: "coach" },
   { href: "/tablero/", label: "Tablero", icon: "board", desktopOnly: true },
-  { href: "/ajustes/", label: "Ajustes", icon: "settings" },
+  { href: "/ajustes/", label: "Ajustes", icon: "settings", desktopOnly: true },
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
